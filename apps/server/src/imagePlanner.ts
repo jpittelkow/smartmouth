@@ -11,6 +11,7 @@ import type { Chat, ChatPart } from './ai.ts';
 import { parseJsonObject } from './ai.ts';
 import type { Db } from './db.ts';
 import { fetchCommons, searchCommons, wikimedia, type CommonsCandidate } from './images.ts';
+import { getQuestion, updateQuestion } from './questions.ts';
 
 export const PLAN_MODEL = 'anthropic/claude-sonnet-5.5';
 export const LOOK_MODEL = 'anthropic/claude-sonnet-5.5';
@@ -102,4 +103,19 @@ export async function picturesFor(db: Db, mediaDir: string, chat: Chat, q: Quest
     if (r) answers[i] = { ...answers[i]!, image: r.url, credit: r.credit };
   }
   return { image, revealImages, answers, cost, log };
+}
+
+/** Finds pictures for a saved question and saves them on it (the backfill and the generator). */
+export async function addPictures(db: Db, mediaDir: string, chat: Chat, id: number, now: () => number = Date.now): Promise<{ cost: number; log: string[]; found: boolean }> {
+  const q0 = getQuestion(db, id, now());
+  if (!q0) return { cost: 0, log: ['gone'], found: false };
+  const r = await picturesFor(db, mediaDir, chat, q0);
+  const q = getQuestion(db, id, now()); // re-read: the owner may have edited it meanwhile
+  if (!q) return { cost: r.cost, log: r.log, found: false };
+  const { id: _id, createdAt, updatedAt, stats, playsAs, needsCheck, seedKey, ...input } = q;
+  const answers = q.answers.map((a, i) => (a.image ? a : r.answers[i]?.image ? { ...a, image: r.answers[i]!.image, credit: r.answers[i]!.credit } : a));
+  updateQuestion(db, id, {
+    ...input, image: q.image ?? r.image, revealImages: q.revealImages?.length ? q.revealImages : r.revealImages, answers,
+  }, now());
+  return { cost: r.cost, log: r.log, found: !!(r.image || r.revealImages.length || r.answers.some((a, i) => a.image && !q0.answers[i]?.image)) };
 }

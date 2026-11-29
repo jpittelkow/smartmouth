@@ -7,8 +7,8 @@
 import { join } from 'node:path';
 import { openDb } from './db.ts';
 import { openRouterChat } from './ai.ts';
-import { picturesFor } from './imagePlanner.ts';
-import { getQuestion, listQuestions, updateQuestion } from './questions.ts';
+import { addPictures } from './imagePlanner.ts';
+import { listQuestions } from './questions.ts';
 
 const data = process.env.DATA_DIR || '/data';
 const db = openDb(join(data, 'smartmouth.db'));
@@ -27,12 +27,8 @@ let spent = 0;
 for (const q0 of todo) {
   if (spent > maxUsd) { console.log(`stopping at $${spent.toFixed(2)}`); break; }
   try {
-    const r = await picturesFor(db, join(data, 'media'), chat, q0);
+    const r = await addPictures(db, join(data, 'media'), chat, q0.id);
     spent += r.cost;
-    const q = getQuestion(db, q0.id, Date.now());
-    if (!q) continue;
-    const { id, createdAt, updatedAt, stats, playsAs, needsCheck, seedKey, ...input } = q;
-    updateQuestion(db, q0.id, { ...input, image: r.image, revealImages: r.revealImages, answers: r.answers }, Date.now());
     console.log(`#${q0.id} ${q0.prompt.slice(0, 60)}\n   ${r.log.join('\n   ')}`);
   } catch (e) {
     console.log(`#${q0.id} failed: ${e instanceof Error ? e.message : e}`);

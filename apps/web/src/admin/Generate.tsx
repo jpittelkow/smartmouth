@@ -8,7 +8,7 @@ import type { Filters } from './Library.tsx';
 interface JobResult { id: number; prompt: string; ageMin: Band; status: 'live' | 'review'; note: string }
 interface Job {
   id: string;
-  request: { topic: string; bands: Band[]; perBand: number; spice: Spice; publish: boolean };
+  request: { topic: string; bands: Band[]; perBand: number; spice: Spice; publish: boolean; pictures?: boolean };
   state: 'running' | 'done' | 'failed';
   startedAt: number;
   finishedAt: number | null;
@@ -21,7 +21,7 @@ interface Job {
 }
 interface Status {
   enabled: boolean;
-  models: { writer: string; checker: string; budget: number } | null;
+  models: { writer: string; checker: string; budget: number; pictures?: boolean } | null;
   jobs: Job[];
   voice: { enabled: boolean; busy: boolean; lastRun: { at: number; ok: boolean; output: string } | null } | null;
 }
@@ -37,6 +37,7 @@ export function Generate({ goTo, toast }: { goTo: (f: Partial<Filters>) => void;
   const [perBand, setPerBand] = useState(5);
   const [spice, setSpice] = useState<Spice>('mild');
   const [publish, setPublish] = useState(true);
+  const [pictures, setPictures] = useState(true);
   const [busy, setBusy] = useState(false);
 
   const load = () => api<Status>('/api/admin/generate').then((s) => { setStatus(s); setError(null); }).catch((e) => setError(e.message));
@@ -57,7 +58,7 @@ export function Generate({ goTo, toast }: { goTo: (f: Partial<Filters>) => void;
     e.preventDefault();
     setBusy(true);
     try {
-      await api('/api/admin/generate', { method: 'POST', body: { topic, bands, perBand, spice, publish } });
+      await api('/api/admin/generate', { method: 'POST', body: { topic, bands, perBand, spice, publish, pictures: pictures && !!status?.models?.pictures } });
       toast('Writing questions…');
       await load();
     } catch (err) {
@@ -106,6 +107,12 @@ export function Generate({ goTo, toast }: { goTo: (f: Partial<Filters>) => void;
           <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} />
           Publish the ones the checker agrees with (the rest go to Review)
         </label>
+        {status.models?.pictures && (
+          <label className="check">
+            <input type="checkbox" checked={pictures} onChange={(e) => setPictures(e.target.checked)} />
+            Find pictures for them on Wikimedia Commons (about 2¢ and 20 seconds a question)
+          </label>
+        )}
         <div className="gen-row">
           <button className="adm-btn primary" type="submit" disabled={busy || jobRunning || !status.enabled || topic.trim().length < 2 || !bands.length}>
             {jobRunning ? 'Writing…' : `Write ${total} question${total === 1 ? '' : 's'}`}

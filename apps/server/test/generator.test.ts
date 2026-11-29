@@ -42,7 +42,7 @@ test('a batch publishes what the checker agrees with, sends the rest to review, 
   const calls: ChatOptions[] = [];
   const published: number[][] = [];
   const gen = new Generator(db, { chat: fakeChat(calls), writerModel: 'w', checkerModel: 'c', budget: 1, onPublished: (ids) => published.push(ids) });
-  const { job, done } = gen.start({ topic: 'Paw Patrol', bands: ['little', 'kids'], perBand: 2, spice: 'mild', publish: true });
+  const { job, done } = gen.start({ topic: 'Paw Patrol', bands: ['little', 'kids'], perBand: 2, spice: 'mild', publish: true, pictures: true });
   await done;
   assert.equal(job.state, 'done', job.error ?? '');
   assert.equal(calls.length, 2);
@@ -61,11 +61,44 @@ test('a batch publishes what the checker agrees with, sends the rest to review, 
   assert.ok(Math.abs(job.cost - 0.02) < 1e-9);
 });
 
+test('new questions get pictures within the budget, and a picture failure does not fail the batch', async () => {
+  const db = openDb(':memory:');
+  const asked: number[] = [];
+  const gen = new Generator(db, {
+    chat: fakeChat([]), writerModel: 'w', checkerModel: 'c', budget: 1,
+    pictures: async (id) => {
+      asked.push(id);
+      if (asked.length === 2) throw new Error('Commons is down');
+      return { cost: 0.03, found: true };
+    },
+  });
+  const { job, done } = gen.start({ topic: 'Paw Patrol', bands: ['little', 'kids'], perBand: 2, spice: 'mild', publish: true, pictures: true });
+  await done;
+  assert.equal(job.state, 'done', job.error ?? '');
+  assert.deepEqual(asked, job.results.map((r) => r.id), 'every saved question, live or in review');
+  assert.ok(job.log.some((l) => l.includes('No pictures for') && l.includes('Commons is down')));
+  assert.ok(job.log.at(-1)!.startsWith('Pictures found for 2 of 3'));
+  assert.ok(Math.abs(job.cost - 0.08) < 1e-9);
+
+  // Turned off, or over the budget: no (more) picture calls.
+  asked.length = 0;
+  await gen.start({ topic: 'Dinosaurs', bands: ['kids'], perBand: 1, spice: 'mild', publish: true, pictures: false }).done;
+  assert.equal(asked.length, 0);
+  const tight = new Generator(openDb(':memory:'), {
+    chat: fakeChat([]), writerModel: 'w', checkerModel: 'c', budget: 0.05, pictures: async (id) => { asked.push(id); return { cost: 0.04, found: true }; },
+  });
+  const t = tight.start({ topic: 'Paw Patrol', bands: ['little', 'kids'], perBand: 2, spice: 'mild', publish: true, pictures: true });
+  await t.done;
+  assert.equal(asked.length, 1);
+  assert.ok(t.job.log.some((l) => l.startsWith('Stopped pictures at the budget')));
+  assert.equal(checkRequest({ topic: 'x y', bands: ['kids'] }).ok && (checkRequest({ topic: 'x y', bands: ['kids'] }) as { value: { pictures: boolean } }).value.pictures, true);
+});
+
 test('with publish off, everything waits in review; only one batch runs at a time', async () => {
   const db = openDb(':memory:');
   const gen = new Generator(db, { chat: fakeChat([]), writerModel: 'w', checkerModel: 'c', budget: 1 });
-  const first = gen.start({ topic: 'Paw Patrol', bands: ['little', 'kids'], perBand: 2, spice: 'mild', publish: false });
-  assert.throws(() => gen.start({ topic: 'x', bands: ['kids'], perBand: 1, spice: 'mild', publish: false }), /already/);
+  const first = gen.start({ topic: 'Paw Patrol', bands: ['little', 'kids'], perBand: 2, spice: 'mild', publish: false, pictures: false });
+  assert.throws(() => gen.start({ topic: 'x', bands: ['kids'], perBand: 1, spice: 'mild', publish: false, pictures: false }), /already/);
   await first.done;
   assert.ok(first.job.results.every((r) => r.status === 'review'));
 });

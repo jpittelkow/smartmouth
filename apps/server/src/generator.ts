@@ -4,7 +4,9 @@
 //   2. check: a second model, from another family, answers each one blind and judges its clarity and age fit;
 //   3. de-duplicate against the library;
 //   4. save: questions the checker agrees with go live when "publish" is on (the owner's choice); the rest go to review
-//      with the checker's note. Then Salty records the new ones (VoiceRunner).
+//      with the checker's note. Then Salty records the new ones (VoiceRunner);
+//   5. pictures (owner, 2026-11-28): each saved question gets photos from Wikimedia Commons, the same way the backfill
+//      does it (imagePlanner.ts), within the job's budget.
 import {
   BANDS, CATEGORIES, bandRank, spiceAllows, spiceCap, validateQuestion,
   type Band, type QuestionInput, type Spice,
@@ -21,6 +23,8 @@ export interface GenerateRequest {
   spice: Spice;
   /** Put checked questions straight into games (else everything waits in review). */
   publish: boolean;
+  /** Find pictures for the new questions (on unless turned off). */
+  pictures: boolean;
 }
 
 export interface JobResult { id: number; prompt: string; ageMin: Band; status: 'live' | 'review'; note: string }
@@ -47,6 +51,8 @@ export interface GeneratorConfig {
   budget: number;
   /** Called with the new live questions' ids, so Salty can record them. */
   onPublished?: (ids: number[]) => void;
+  /** Finds and saves pictures for one saved question; absent when the server can't (no media folder or key). */
+  pictures?: (id: number) => Promise<{ cost: number; found: boolean }>;
 }
 
 export const DEFAULT_WRITER = 'anthropic/claude-sonnet-5.5';
@@ -155,7 +161,7 @@ export function checkRequest(raw: unknown): { ok: true; value: GenerateRequest }
   const perBand = Math.round(Number(x.perBand ?? 5));
   if (!(perBand >= 1 && perBand <= MAX_PER_BAND)) return { ok: false, error: `Ask for 1 to ${MAX_PER_BAND} per age.` };
   const spice = (['mild', 'spicy', 'hot', 'filthy'] as const).find((s) => s === x.spice) ?? 'mild';
-  return { ok: true, value: { topic, bands, perBand, spice, publish: x.publish !== false } };
+  return { ok: true, value: { topic, bands, perBand, spice, publish: x.publish !== false, pictures: x.pictures !== false } };
 }
 
 export class Generator {
@@ -169,7 +175,7 @@ export class Generator {
   }
 
   get enabled(): boolean { return !!this.cfg.chat; }
-  get models() { return { writer: this.cfg.writerModel, checker: this.cfg.checkerModel, budget: this.cfg.budget }; }
+  get models() { return { writer: this.cfg.writerModel, checker: this.cfg.checkerModel, budget: this.cfg.budget, pictures: !!this.cfg.pictures }; }
 
   /** Starts a job and returns it at once; `done` resolves when it finishes (tests wait on it). */
   start(request: GenerateRequest): { job: Job; done: Promise<void> } {
@@ -253,8 +259,30 @@ export class Generator {
     });
     const live = job.results.filter((r) => r.status === 'live').length;
     job.log.push(`Saved ${job.results.length}: ${live} live, ${job.results.length - live} to review${job.skipped.length ? `, ${job.skipped.length} skipped` : ''}. Spent $${job.cost.toFixed(3)}.`);
-    job.state = 'done';
     if (ids.length) this.cfg.onPublished?.(ids);
+
+    // 5. Pictures, one question at a time (Wikimedia is rate-limited), within what's left of the budget.
+    const find = this.cfg.pictures;
+    if (job.request.pictures && find && job.results.length) {
+      const n = job.results.length;
+      job.log.push(`Finding pictures for ${n} question${n === 1 ? '' : 's'} (this takes a while)…`);
+      let got = 0;
+      let tried = 0;
+      for (const r of job.results) {
+        if (job.cost > this.cfg.budget) { job.log.push(`Stopped pictures at the budget ($${this.cfg.budget}); add the rest in the editor.`); break; }
+        tried++;
+        try {
+          const p = await find(r.id);
+          job.cost += p.cost;
+          if (p.found) got++;
+        } catch (e) {
+          job.log.push(`No pictures for #${r.id}: ${e instanceof Error ? e.message : e}`);
+        }
+        if (tried % 5 === 0 && tried < n) job.log.push(`Pictures: ${tried} of ${n} done…`);
+      }
+      job.log.push(`Pictures found for ${got} of ${n}. Spent $${job.cost.toFixed(3)} in all.`);
+    }
+    job.state = 'done';
   }
 }
 

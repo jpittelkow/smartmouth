@@ -7,6 +7,7 @@ import { loadSeeds } from './seeds.ts';
 import { VoiceBank } from './voice.ts';
 import { openRouterChat } from './ai.ts';
 import { DEFAULT_CHECKER, DEFAULT_WRITER, Generator } from './generator.ts';
+import { addPictures } from './imagePlanner.ts';
 import { VoiceRunner } from './voiceRunner.ts';
 import { BotBrain, DEFAULT_BOT_MODEL } from './botBrain.ts';
 import { BotMinds } from './botMinds.ts';
@@ -37,6 +38,7 @@ const { server } = await startServer({
     checkerModel: env.AI_CHECK_MODEL?.trim() || DEFAULT_CHECKER,
     budget: Number(env.AI_JOB_BUDGET_USD) || 1,
     onPublished: () => voiceRunner?.request(),
+    pictures: key ? (id) => addPictures(db, join(dataDir, 'media'), openRouterChat(key), id) : undefined,
   }),
   voice: new VoiceBank(repo('content/voice/lines.json'), join(dataDir, 'voice', 'manifest.json'), join(dataDir, 'media')),
   onDb: (db) => {
