@@ -8,8 +8,9 @@ of Salty's voice. All ADRs except 0021 are **Proposed** (the owner will review t
 
 ## What exists
 - **Live:** https://play.303.social is the LoudMouth container `smartmouth` on port 8470, through the Cloudflare tunnel (route
-  made 2026-11-26). Deploy with `bash scripts/deploy.sh`. The settings file is `/mnt/apps/appdata/smartmouth/.env` (ADMIN_PASSWORD,
-  OPENROUTER_API_KEY = its own key with spend limits set in OpenRouter since 2026-11-27, TRUSTED_PROXIES=172.24.0.1). Data lives in
+  made 2026-11-26). Since 2026-12-05 it is an ordinary Unraid container (template `deploy/unraid/smartmouth.xml`, Autostart on),
+  not a Compose Manager stack. Deploy with `bash scripts/deploy.sh`. The settings file is `/mnt/apps/appdata/smartmouth/.env` (ADMIN_PASSWORD,
+  OPENROUTER_API_KEY = its own key with spend limits set in OpenRouter since 2026-11-27, TRUSTED_PROXIES=172.17.0.1). Data lives in
   `/mnt/apps/appdata/smartmouth/data` (SQLite, `media/voice`, `voice/manifest.json` + salt).
 - **TV app** (`apps/tv`): installed on the **office Chromecast** (`192.168.1.109`) only, defaulting to play.303.social.
   Tested there with the real remote keys over adb. **Not on the office TCL TV itself: owner wants it on the Chromecast

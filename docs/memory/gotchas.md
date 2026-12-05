@@ -32,11 +32,17 @@ _Last updated: 2026-11-26_
 ## Deploy and server (2026-11-26)
 - This Windows checkout holds CRLF copies of some files, which bash on the server rejects (`pipefail: invalid option`).
   `deploy.sh` reads the stack files with `git show HEAD:...`, which are always LF.
-- The tunnel's traffic reaches the container from `172.24.0.1` (the gateway of the `smartmouth_default` network). If that
-  network is ever recreated with another subnet, update `TRUSTED_PROXIES` in the server `.env`.
-- Editing `/mnt/apps/appdata/smartmouth/.env` needs the container **recreated** (`docker compose -p smartmouth up -d
-  --force-recreate` in the Compose Manager project folder, or a deploy); `docker restart` keeps the old values. Docker
-  strips quotes around values, so a quoted password is the text inside them (2026-11-27).
+- The container is an ordinary Unraid one on Docker's default `bridge` network since 2026-12-05 (template
+  `deploy/unraid/smartmouth.xml`, on the server as `my-smartmouth.xml`; no Compose Manager stack any more). The tunnel's
+  traffic reaches it from `172.17.0.1` (that network's gateway; measured 2026-12-05), which is what `TRUSTED_PROXIES` in
+  the server `.env` holds. A change of network means measuring again (`netstat -tn` inside the container while a public
+  page is open) and updating it.
+- Editing `/mnt/apps/appdata/smartmouth/.env` needs the container **made again**: Apply on its Edit page in Unraid's Docker
+  tab, `/usr/local/emhttp/plugins/dynamix.docker.manager/scripts/update_container smartmouth` over ssh, or a deploy.
+  `docker restart` keeps the old values.
+- **No quotes in the server `.env`** (2026-12-05): the template hands the file to `docker run --env-file`, which takes each
+  line as is, so `ADMIN_PASSWORD="x"` would make the password `"x"` with the quotes. (The old compose stack stripped
+  them.) No comment after a value either.
 - Restarting the container (a deploy) kills any `docker exec` voice run inside it. Don't deploy while `voice.mjs` is running.
 - Test games played against the live server count in the question stats. Wipe them after testing (journal 2026-11-26 has the
   one-liner).

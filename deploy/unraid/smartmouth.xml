@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!-- Unraid Docker template for the home server. scripts/deploy.sh installs it on the server as
+     /boot/config/plugins/dockerMan/templates-user/my-smartmouth.xml the first time, so the container is an
+     ordinary Unraid one (Docker tab: Edit, Logs, Autostart) and not a Compose Manager stack.
+     Later deploys keep the server's copy: set SMARTMOUTH_TEMPLATE=replace to install this file again. -->
+<Container version="2">
+  <Name>smartmouth</Name>
+  <Repository>smartmouth:latest</Repository>
+  <Registry/>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/jpittelkow/smartmouth/issues</Support>
+  <Project>https://github.com/jpittelkow/smartmouth</Project>
+  <Overview>Party trivia for the living room: the TV shows the game and players join on their phones.[br][br]The image is built on this server by scripts/deploy.sh in the smartmouth repo; there is nothing to pull, so the update check shows "not available".[br][br]All settings (the admin password, the OpenRouter key, the public address) are in the file named under Extra Parameters (/mnt/apps/appdata/smartmouth/.env; .env.example in the repo lists them). After changing that file press Apply here: the container is then made again with the new values. A plain restart keeps the old ones.</Overview>
+  <Category>GameServers:</Category>
+  <WebUI>http://[IP]:[PORT:8470]/</WebUI>
+  <TemplateURL/>
+  <Icon/>
+  <ExtraParams>--env-file /mnt/apps/appdata/smartmouth/.env --restart=unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Web port" Target="8470" Default="8470" Mode="tcp" Description="The TV page, the phones and /admin. The Cloudflare route for the public address points at this port: change both together." Type="Port" Display="always" Required="true" Mask="false">8470</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/apps/appdata/smartmouth/data" Mode="rw" Description="The question library (SQLite), voice clips and pictures. Include it in the appdata backup." Type="Path" Display="always" Required="true" Mask="false">/mnt/apps/appdata/smartmouth/data</Config>
+</Container>

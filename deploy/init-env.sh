@@ -8,6 +8,7 @@ chown 1000:1000 "$APPDATA/data"
 if [ ! -f "$APPDATA/.env" ]; then
   ADMIN=$(head -c 24 /dev/urandom | base64 | tr -d '/+=' | head -c 32)
   cat > "$APPDATA/.env" <<EOF
+# Docker reads each line as is: no quotes around a value, and no comment after one.
 PORT=8470
 PUBLIC_URL=https://play.303.social
 EXTRA_ORIGINS=

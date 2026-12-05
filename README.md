@@ -38,8 +38,10 @@ phones on the home Wi-Fi, open `http://<this PC's LAN address>:5173/play`.
 
 ## Deploying
 `scripts/deploy.sh` builds the image on the home server from the committed source and starts it on port **8470**,
-which is the port the Cloudflare route for `play.303.social` points at. Settings live in the server's `.env` (see
-[.env.example](.env.example)). Secrets never go in the repo.
+which is the port the Cloudflare route for `play.303.social` points at. On the server it is an ordinary Unraid container
+(Docker tab: Edit, Logs, Autostart) made from the template [deploy/unraid/smartmouth.xml](deploy/unraid/smartmouth.xml).
+Settings live in the server's `.env` (see [.env.example](.env.example)), which the template hands to Docker. Secrets
+never go in the repo.
 
 ## Status
 Build step 1 (ADR 0019) is done: rooms, joining by code or QR, the lobby on the TV, reconnects, the age-based spice cap
