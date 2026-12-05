@@ -92,8 +92,8 @@ test('the TV gets Salty’s cues: a lobby line, a hello on join, Mild only once 
     await new Promise((r) => setTimeout(r, 100));
     const code = inbox.find((m) => m.t === 'host:welcome')?.code as string;
     const first = inbox.filter((m) => m.t === 'view').at(-1)?.view?.salty;
-    assert.ok(first?.caption, 'a lobby line');
-    const lobbyIds = voice.lines.filter((l) => l.moment === 'lobby').map((l) => caption(l.text));
+    assert.ok(first?.caption, 'the welcome');
+    const lobbyIds = voice.lines.filter((l) => l.moment === 'welcome').map((l) => caption(l.text));
     assert.ok(lobbyIds.includes(first.caption as string));
 
     const kid = new WebSocket(`ws://127.0.0.1:${port}/ws`);

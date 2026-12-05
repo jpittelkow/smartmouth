@@ -16,6 +16,7 @@ else:
 
 MOMENTS = [
  ('hello', 'Hello', 'The first words of a game (round 1).', 'Trivia · 8 rounds. Phones out.', 'Question one appears and Salty reads it.'),
+ ('welcome', 'Welcome', 'The first words on the home screen, before anyone joins.', 'The room code and QR code.', 'The lobby lines.'),
  ('lobby', 'Lobby', 'While people are joining.', 'The room code and QR code.', 'Nothing. It plays while people join.'),
  ('lobbyEmpty', 'Empty room', 'Nobody has joined yet; Salty fills the silence (first after 30 s, then less often).', 'The room code and QR code.', 'Nothing.'),
  ('lobbyWaiting', 'Waiting for more', 'Some players are in, the game hasn’t started; Salty nudges.', 'The players’ characters and the room code.', 'Nothing.'),

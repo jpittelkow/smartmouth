@@ -50,3 +50,66 @@ test('a quiet lobby gets Salty talking, less often each time, and he stops after
   assert.equal(idleCue(room, 16 * 60_000), true);
   assert.equal(room.salty.pending, 'lobbyWaiting', 'players in, nobody has started');
 });
+
+test('the home screen opens with the welcome, and nothing cuts it off: a hello and the idle lines wait', async () => {
+  const { RoomStore } = await import('../src/rooms.ts');
+  const { idleCue, cueJoin, cueWelcome, updateSalty } = await import('../src/salty.ts');
+  // Every welcome line is "recorded" as a 20 s wav.
+  const media = mkdtempSync(join(tmpdir(), 'sm-welcome-'));
+  mkdirSync(join(media, 'voice'), { recursive: true });
+  writeFileSync(join(media, 'voice', 'w.wav'), Buffer.alloc(44 + 48 * 20_000));
+  writeFileSync(join(media, 'voice', 'j.wav'), Buffer.alloc(44 + 48 * 2_000));
+  const bank = new VoiceBank(LINES, join(media, 'manifest.json'), media);
+  const welcomes = bank.lines.filter((l) => l.moment === 'welcome');
+  assert.ok(welcomes.length >= 2, 'more than one way to say it');
+  for (const l of welcomes) {
+    assert.equal(l.spice, 'mild', 'an empty room is capped at Mild');
+    assert.match(l.text, /welcome to Smartmouth/i, l.id);
+    assert.match(l.text, /phone/i, `${l.id} says how to play`);
+  }
+  const said = [...welcomes, ...bank.lines.filter((l) => l.moment === 'join' || l.moment.startsWith('lobby'))];
+  writeFileSync(join(media, 'manifest-female.json'), JSON.stringify({
+    voice: 'test', model: 'test', questions: {},
+    lines: Object.fromEntries(said.map((l) => [l.id, l.moment === 'welcome' ? 'w.wav' : 'j.wav'])),
+    lineText: Object.fromEntries(said.map((l) => [l.id, l.text])),
+  }));
+  const texts = (m: string) => bank.lines.filter((l) => l.moment === m).map((l) => l.text.replace(/\[[^\]]+\]\s*/g, ''));
+  const store = new RoomStore();
+  const room = store.create(0);
+  room.hostConnected = true;
+  room.lastActive = 0;
+
+  assert.equal(updateSalty(room, bank, 0), 20_000, 'the welcome runs 20 s');
+  const first = room.salty.cue!;
+  assert.ok(texts('welcome').includes(first.caption!), 'a new room opens with the welcome');
+
+  // Someone joins 5 s in: their hello waits.
+  store.join(room, { name: 'Blue Blob', band: 'grownups', avatar: 0 }, 5_000);
+  cueJoin(room);
+  assert.equal(updateSalty(room, bank, 5_000), 0);
+  assert.equal(room.salty.cue, first, 'the welcome carries on');
+  assert.equal(idleCue(room, 15_000), false, 'still talking');
+  assert.equal(idleCue(room, 22_000), true, 'the welcome is over: the held hello is due');
+  assert.ok(updateSalty(room, bank, 22_000) > 0);
+  assert.ok(texts('join').includes(room.salty.cue!.caption!), 'now the hello');
+
+  // An empty room: the first idle line comes 30 s after the welcome ends, not 30 s after it starts.
+  const empty = store.create(0);
+  empty.hostConnected = true;
+  empty.lastActive = 0;
+  updateSalty(empty, bank, 0);
+  assert.equal(idleCue(empty, 35_000), false);
+  assert.equal(idleCue(empty, 52_000), true);
+  updateSalty(empty, bank, 52_000);
+  assert.ok(texts('lobbyEmpty').includes(empty.salty.cue!.caption!));
+
+  // The TV comes back to that empty lobby later: the welcome again. A blip right after it doesn't repeat it.
+  cueWelcome(empty, 52_000 + 10_000);
+  assert.equal(empty.salty.pending, null, 'spoke 10 s ago: a blip');
+  cueWelcome(empty, 52_000 + 120_000);
+  assert.equal(empty.salty.pending, 'welcome');
+  updateSalty(empty, bank, 52_000 + 120_000);
+  assert.ok(texts('welcome').includes(empty.salty.cue!.caption!));
+  cueWelcome(room, 500_000);
+  assert.equal(room.salty.pending, null, 'players are in: no welcome');
+});

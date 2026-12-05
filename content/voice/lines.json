@@ -1334,6 +1334,24 @@
    "text": "The Snakes win. They took the whole damn pot. I'm weirdly proud. Fuck."
   },
   {
+   "id": "welcome-m1",
+   "moment": "welcome",
+   "spice": "mild",
+   "text": "Welcome to Smartmouth! I'm Salty, your host. Here's how to play. Grab a phone and scan the code on the TV, or type in the four letters. Pick a name, your age and a blob. When everyone's in, pick a game right here on the TV. The questions show up here, and you answer on your phone. That's it! So easy the couch could play. The couch is not invited."
+  },
+  {
+   "id": "welcome-m2",
+   "moment": "welcome",
+   "spice": "mild",
+   "text": "Hello, hello, and welcome to Smartmouth! I'm Salty, and I run this show. Playing is easy. One: grab a phone and point the camera at the square on the TV, or type the four letters. Two: pick a name and a blob. Three: choose a game on the TV, then answer the questions on your phone. The phones are the buzzers. The TV is the scoreboard. And I'm the one talking, so obviously I'm in charge."
+  },
+  {
+   "id": "welcome-m3",
+   "moment": "welcome",
+   "spice": "mild",
+   "text": "Welcome, welcome, welcome to Smartmouth! I'm Salty, the voice in your TV. Don't worry, I live here. Here's how it works. Everybody grabs a phone and scans the code on the screen, or types the four letters. Choose a name and a blob. Then pick a game on the TV. I ask the questions up here, and you tap the answers on your phone. Now go get those phones! I'll wait. [deadpan] I'm very bad at waiting."
+  },
+  {
    "id": "lobbyempty-m1",
    "moment": "lobbyEmpty",
    "spice": "mild",

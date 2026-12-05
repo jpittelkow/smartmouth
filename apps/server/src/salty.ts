@@ -22,12 +22,28 @@ export interface SaltyState {
   idle: number;
   /** Drunk only: the stage Salty last spoke at in this game (a rise means she takes a drink first). */
   drunkStage?: DrunkStage;
+  /** While the welcome is being said (until this time), a join hello and the idle lines wait for it to finish. */
+  welcomeUntil: number;
 }
 
-export const newSalty = (): SaltyState => ({ stageKey: '', cue: null, recent: [], pending: null, seq: 0, spokeAt: 0, idle: 0 });
+export const newSalty = (): SaltyState => ({ stageKey: '', cue: null, recent: [], pending: null, seq: 0, spokeAt: 0, idle: 0, welcomeUntil: 0 });
+
+/**
+ * The home screen always opens with the welcome (owner, 2026-12-04): "Welcome to Smartmouth", then how to play, before
+ * any of the waiting-to-join lines. A new room starts with it; so does a TV that comes back to a lobby nobody has joined.
+ */
+const WELCOME_AGAIN_MS = 60_000;
+export function cueWelcome(room: Room, now: number): void {
+  const st = room.salty;
+  if (room.game || room.seats.length || st.stageKey !== 'lobby') return; // a new room says it by itself
+  if (now < st.welcomeUntil || now - st.spokeAt < WELCOME_AGAIN_MS) return; // a blip in the TV's connection
+  st.pending = 'welcome';
+}
 
 /** Lines for a quiet lobby (owner, 2026-11-27: "she should be talking more at the start screen while waiting"). */
 export const IDLE_MOMENTS = new Set(['lobbyEmpty', 'lobbyWaiting']);
+/** A breath after the welcome before anything else is said. */
+const WELCOME_TAIL_MS = 1_500;
 const IDLE_FIRST_MS = 30_000;
 const IDLE_MAX_GAP_MS = 180_000;
 /** A TV left on in an empty room: Salty goes quiet after this long without anything happening. */
@@ -41,8 +57,12 @@ export function idleCue(room: Room, now: number): boolean {
   if (room.game || !room.hostConnected) return false;
   if (now - room.lastActive > IDLE_GIVE_UP_MS) return false;
   const st = room.salty;
+  if (now < st.welcomeUntil) return false;
+  // Someone joined during the welcome: their hello was held, and is said now.
+  if (st.pending === 'join') return true;
   const gap = Math.min(IDLE_MAX_GAP_MS, IDLE_FIRST_MS * 1.5 ** st.idle);
-  if (now - st.spokeAt < gap) return false;
+  // The quiet is counted from the end of the welcome, not its start.
+  if (now - Math.max(st.spokeAt, st.welcomeUntil) < gap) return false;
   st.pending = room.seats.length ? 'lobbyWaiting' : 'lobbyEmpty';
   st.idle++;
   return true;
@@ -117,8 +137,12 @@ export function updateSalty(room: Room, bank: VoiceBank | null, now: number): nu
   const stageKey = g && a ? `${g.id}:${a.stageKey(g.state)}` : 'lobby';
   let lobbyMoment: Moment | null = null;
   let changed = false;
+  // The welcome isn't cut off by a hello: that waits (idleCue says it once the welcome is over).
+  if (!g && st.pending && st.pending !== 'welcome' && now < st.welcomeUntil) return 0;
+  if (g) st.welcomeUntil = 0;
   if (st.pending && !g) { lobbyMoment = st.pending; changed = true; }
-  else if (stageKey !== st.stageKey) { changed = true; if (!g) lobbyMoment = 'lobby'; }
+  // A brand-new room opens with the welcome; back from a game, the players know the way, so a lobby line.
+  else if (stageKey !== st.stageKey) { changed = true; if (!g) lobbyMoment = st.stageKey === '' ? 'welcome' : 'lobby'; }
   st.pending = null;
   if (!changed) return 0;
   st.stageKey = stageKey;
@@ -143,6 +167,11 @@ export function updateSalty(room: Room, bank: VoiceBank | null, now: number): nu
   if (g) st.idle = 0;
   const drunk = currentDrunkStage(room);
   st.cue = { key: `${stageKey}#${st.seq}`, caption: text ? caption(text) : null, clips, ...(parts ? { parts } : {}), ...(drunk ? { drunk } : {}) };
+  if (lobbyMoment === 'welcome') {
+    // Captions only (no recording): nothing to protect, so nothing waits.
+    const ms = bank.clipsMs(clips);
+    st.welcomeUntil = ms ? now + ms + WELCOME_TAIL_MS : 0;
+  }
   // A line in timed parts runs until its last part has been said.
   if (parts?.length) return Math.max(0, ...parts.map((p) => p.at - now + (p.clip ? bank.clipsMs([p.clip]) : 0)));
   return bank.clipsMs(clips);

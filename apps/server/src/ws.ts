@@ -8,7 +8,7 @@ import { RateLimit, clientAddress, originAllowed } from './limits.ts';
 import { normalizeCode } from './codes.ts';
 import type { Db } from './db.ts';
 import { startProblem, botMovesFor, holdForSpeech, pauseGame, resumeGame, deadline, drainLog, endGame, gameIntent, pruneLimits, skip, startGame, syncRoom, tickGame } from './gameRuntime.ts';
-import { idleCue, cueJoin, readsFor, updateSalty } from './salty.ts';
+import { idleCue, cueJoin, cueWelcome, readsFor, updateSalty } from './salty.ts';
 import type { VoiceBank } from './voice.ts';
 import type { BotMinds } from './botMinds.ts';
 
@@ -262,6 +262,7 @@ const SPEECH_TAIL_MS = 1200;
         takeOver(c, { kind: 'host', code: room.code });
         send(c, { t: 'host:welcome', code: room.code, token: room.hostToken });
         refreshPresence(room);
+        cueWelcome(room, t);
         return broadcast(room);
       }
 

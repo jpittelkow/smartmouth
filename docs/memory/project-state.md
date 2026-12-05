@@ -17,6 +17,8 @@ of Salty's voice. All ADRs except 0021 are **Proposed** (the owner will review t
 - **Server** (`apps/server`): rooms, codes, reconnects, admin password, the question library and its API, the game
   runtime (picks per band, timers, records plays), and Salty (`salty.ts`/`voice.ts`: server-picked lines under the spice
   limit, a bleeped caption and clips per cue). 43 tests.
+- **Home screen welcome** (2026-12-04): a new room's first words are Salty's `welcome` line (the name, then how to play);
+  a join hello and the idle lines wait until it ends (`salty.ts` `cueWelcome`, `welcomeUntil`).
 - **Trivia** (`packages/games/trivia`): pure rules. Views are in `apps/web/src/games/trivia/`.
 - **Question generator** (2026-11-27): admin > Generate. Type a topic, tick ages; it researches on the web, writes, and a second
   model checks blind; what passes goes live and is voiced automatically (ADR 0011 revision). `generator.ts`, `ai.ts`, `voiceRunner.ts`.

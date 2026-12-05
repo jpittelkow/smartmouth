@@ -78,6 +78,20 @@
       "job": "Say hi first ('Hello, everybody!'), introduce yourself by name ('I'm Salty'), say how it works (questions on the TV, answer on your phone, fast answers score more), and end on a hype call ('Everyone ready?!', 'Let's get going!', 'Here we go!')."
     },
     {
+      "id": "welcome",
+      "game": "platform",
+      "label": "Welcome",
+      "target": 3,
+      "spices": [
+        "mild"
+      ],
+      "maxWords": 80,
+      "when": "The first thing said on the home screen: a new room opens, or the TV comes back to a lobby nobody has joined. Nothing else is said until it finishes (salty.ts cueWelcome).",
+      "tv": "The room code and QR code, the game picker, and no players yet.",
+      "after": "The lobby lines: a hello for each player who joins, and the empty-room lines if nobody does.",
+      "job": "Open with 'Welcome to Smartmouth' and Salty's name, then explain how to play in order: grab a phone, scan the code or type the four letters, pick a name and a blob, pick a game on the TV, answer on your phone. One joke at the end. Mild only: the room is empty, so it's capped at Mild. The name is spoken, so a rename (ADR 0020) means new lines."
+    },
+    {
       "id": "lobby",
       "game": "platform",
       "label": "Lobby",
