@@ -5,6 +5,7 @@ import type { ClientMsg, PlayerGameView } from '@smartmouth/protocol';
 import type { TriviaPlayerView } from '@smartmouth/game-trivia';
 import { PictureCard, SLOTS, SlotShape, Tick } from '../../ui/art.tsx';
 import { serverNow } from '../../socket.ts';
+import { Button } from '../../ui/kit.tsx';
 
 export function TriviaController({ view, send }: { view: PlayerGameView; send: (m: ClientMsg) => void }) {
   const g = view.game as TriviaPlayerView;
@@ -32,9 +33,9 @@ export function TriviaController({ view, send }: { view: PlayerGameView; send: (
         {g.showPrompt ? <div className="ctl-prompt">{g.question.prompt}</div> : <div className="ctl-look">The question is on the TV</div>}
         <div className="ctl-answers">
           {g.question.answers.map((a, i) => (
-            <button key={i} className="press ctl-answer" onClick={() => answer(i)}>
+            <Button key={i} look="press" className="ctl-answer" onClick={() => answer(i)}>
               <SlotShape slot={i} size={40} /><span>{a.text}</span>
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -50,9 +51,9 @@ export function TriviaController({ view, send }: { view: PlayerGameView; send: (
       body = g.stage === 'turn' ? (
         <div className="kid-mode">
           {t.question.answers.map((a, i) => (
-            <button key={i} className="press kid-pic" onClick={() => answer(i)} aria-label={a.text}>
+            <Button key={i} look="press" className="kid-pic" onClick={() => answer(i)} aria-label={a.text}>
               <PictureCard text={a.text} image={a.image} index={i} credit={a.credit} />
-            </button>
+            </Button>
           ))}
         </div>
       ) : (
@@ -64,7 +65,7 @@ export function TriviaController({ view, send }: { view: PlayerGameView; send: (
           <div className="ctl-prompt">It's {turnName}'s turn. Think you know? Guess too for a helper bonus.</div>
           <div className="ctl-answers">
             {t.question.answers.map((a, i) => (
-              <button key={i} className="press ctl-answer" onClick={() => answer(i)}><SlotShape slot={i} size={40} /><span>{a.text}</span></button>
+              <Button key={i} look="press" className="ctl-answer" onClick={() => answer(i)}><SlotShape slot={i} size={40} /><span>{a.text}</span></Button>
             ))}
           </div>
         </div>
@@ -93,10 +94,10 @@ export function TriviaController({ view, send }: { view: PlayerGameView; send: (
       {view.paused ? <Center big="Paused" small="A grown-up paused the game. The clock has stopped." /> : body}
       {view.you.isAdmin && !kidMode && (
         <div className="ctl-admin">
-          <button className="press" onClick={() => send({ t: 'admin:pause', paused: !view.paused })}>{view.paused ? 'Resume' : 'Pause'}</button>
-          {g.stage !== 'final' && g.stage !== 'question' && <button className="press" onClick={() => send({ t: 'admin:next' })}>Next</button>}
-          {g.stage === 'question' && <button className="press" onClick={() => send({ t: 'admin:next' })}>Reveal now</button>}
-          <button className="press" onClick={() => send({ t: 'admin:end' })}>{g.stage === 'final' ? 'Back to the lobby' : 'End game'}</button>
+          <Button look="press" onClick={() => send({ t: 'admin:pause', paused: !view.paused })}>{view.paused ? 'Resume' : 'Pause'}</Button>
+          {g.stage !== 'final' && g.stage !== 'question' && <Button look="press" onClick={() => send({ t: 'admin:next' })}>Next</Button>}
+          {g.stage === 'question' && <Button look="press" onClick={() => send({ t: 'admin:next' })}>Reveal now</Button>}
+          <Button look="press" onClick={() => send({ t: 'admin:end' })}>{g.stage === 'final' ? 'Back to the lobby' : 'End game'}</Button>
         </div>
       )}
     </div>

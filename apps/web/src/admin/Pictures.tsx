@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import type { ImageRef } from '@smartmouth/protocol';
 import { api } from './api.ts';
+import { Button } from '../ui/kit.tsx';
 
 interface Found { key: string; title: string; license: string; author: string; width: number; height: number; pageUrl: string }
 
@@ -73,12 +74,12 @@ export function PictureSlot({ label, hint, value, defaultQuery, onChange }: {
             </>
           )}
           <div className="adm-actions">
-            <button type="button" className="adm-btn" onClick={startFind} disabled={busy}>Find…</button>
+            <Button type="button" onClick={startFind} disabled={busy}>Find…</Button>
             <label className="adm-btn">Upload…
               <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy}
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} />
             </label>
-            {value && <button type="button" className="adm-btn danger" onClick={() => onChange(null)} disabled={busy}>Remove</button>}
+            {value && <Button type="button" tone="danger" onClick={() => onChange(null)} disabled={busy}>Remove</Button>}
             {busy && <span className="help">Working…</span>}
           </div>
         </div>
@@ -89,8 +90,8 @@ export function PictureSlot({ label, hint, value, defaultQuery, onChange }: {
           <form className="adm-actions" onSubmit={(e) => { e.preventDefault(); if (query.trim().length >= 2) void search(query.trim()); }}>
             <input className="adm-field" style={{ flex: 1 }} aria-label="Search Wikimedia Commons" value={query} placeholder="e.g. red fire truck"
               onChange={(e) => setQuery(e.target.value)} />
-            <button className="adm-btn" disabled={busy}>Search</button>
-            <button type="button" className="adm-btn" onClick={() => { setOpen(false); setFound(null); }}>Close</button>
+            <Button disabled={busy}>Search</Button>
+            <Button type="button" onClick={() => { setOpen(false); setFound(null); }}>Close</Button>
           </form>
           <div className="help">Free-licensed photos from Wikimedia Commons; the credit is saved with the one you pick. No cartoon characters or logos.</div>
           {found && found.length > 0 && (

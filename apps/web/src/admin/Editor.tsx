@@ -7,6 +7,7 @@ import {
 } from '@smartmouth/protocol';
 import { api, ApiError } from './api.ts';
 import { PictureSlot, answerPicture } from './Pictures.tsx';
+import { Button } from '../ui/kit.tsx';
 
 type Errors = Partial<Record<string, string>>;
 
@@ -112,7 +113,7 @@ export function Editor({ question, onSaved, onDeleted, onClose }: {
     <section className="adm-editor" aria-label={question ? 'Edit question' : 'New question'}>
       <div className="adm-actions" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2>{question ? `Question #${question.id}` : 'New question'}</h2>
-        <button className="adm-btn" onClick={onClose}>Close</button>
+        <Button onClick={onClose}>Close</Button>
       </div>
 
       <fieldset>
@@ -160,7 +161,7 @@ export function Editor({ question, onSaved, onDeleted, onClose }: {
       <fieldset>
         <legend>Pictures <span className="help">(optional; shown on the TV with a small credit)</span></legend>
         <div className="adm-actions">
-          <button type="button" className="adm-btn" onClick={findPictures} disabled={busy || finding.startsWith('Looking')}>Find pictures for me</button>
+          <Button type="button" onClick={findPictures} disabled={busy || finding.startsWith('Looking')}>Find pictures for me</Button>
           {finding && <span className="help">{finding}</span>}
         </div>
         <PictureSlot label="With the question" hint="Shown while players answer, so it must not give the answer away."
@@ -288,12 +289,12 @@ export function Editor({ question, onSaved, onDeleted, onClose }: {
       {errors.form && <div className="err">{errors.form}</div>}
 
       <div className="adm-actions">
-        <button className="adm-btn primary" onClick={save} disabled={busy}>{question ? 'Save' : 'Add question'}</button>
-        {question && !confirmDelete && <button className="adm-btn danger" onClick={() => setConfirmDelete(true)} disabled={busy}>Delete…</button>}
+        <Button tone="primary" onClick={save} disabled={busy}>{question ? 'Save' : 'Add question'}</Button>
+        {question && !confirmDelete && <Button tone="danger" onClick={() => setConfirmDelete(true)} disabled={busy}>Delete…</Button>}
         {question && confirmDelete && (
           <>
-            <button className="adm-btn danger" onClick={remove} disabled={busy}>Delete for good</button>
-            <button className="adm-btn" onClick={() => setConfirmDelete(false)}>Keep it</button>
+            <Button tone="danger" onClick={remove} disabled={busy}>Delete for good</Button>
+            <Button onClick={() => setConfirmDelete(false)}>Keep it</Button>
             <span className="help">Retiring keeps its stats; deleting can't be undone.</span>
           </>
         )}

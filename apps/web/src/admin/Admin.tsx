@@ -6,6 +6,7 @@ import { Coverage } from './Coverage.tsx';
 import { Generate } from './Generate.tsx';
 import { Grin } from '../ui/art.tsx';
 import './admin.css';
+import { Button, State } from '../ui/kit.tsx';
 
 type Me = { enabled: boolean; signedIn: boolean };
 type Tab = 'library' | 'coverage' | 'generate';
@@ -23,7 +24,7 @@ export function Admin() {
   const load = () => fetch('/api/admin/me').then((r) => r.json()).then(setMe).catch(() => setError("Couldn't reach the server."));
   useEffect(() => { load(); }, []);
 
-  if (!me) return <div className="adm-gate"><div className="adm-signin"><p className="adm-count">{error ?? 'Loading…'}</p></div></div>;
+  if (!me) return <div className="adm-gate"><div className="adm-signin">{error ? <State kind="error">{error}</State> : <State kind="loading" />}</div></div>;
   if (!me.signedIn) return <SignIn enabled={me.enabled} onDone={load} />;
   return <Signedin onSignOut={async () => { await fetch('/api/admin/logout', { method: 'POST' }); load(); }} />;
 }
@@ -64,7 +65,7 @@ function SignIn({ enabled, onDone }: { enabled: boolean; onDone: () => void }) {
         <input id="admin-password" className="adm-field" type="password" autoComplete="current-password" value={password}
           onChange={(e) => setPassword(e.target.value)} autoFocus />
         {error && <div role="alert" className="adm-signin-error">{error}</div>}
-        <button className="adm-btn primary" type="submit" disabled={busy || !password || !enabled}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <Button tone="primary" type="submit" disabled={busy || !password || !enabled}>{busy ? 'Signing in…' : 'Sign in'}</Button>
       </form>
     </div>
   );
@@ -93,7 +94,7 @@ function Signedin({ onSignOut }: { onSignOut: () => void }) {
         </nav>
         <span className="adm-spacer" />
         <a className="adm-btn" href="/api/admin/questions/export" download="smartmouth-questions.json">Export</a>
-        <button className="adm-btn" onClick={onSignOut}>Sign out</button>
+        <Button onClick={onSignOut}>Sign out</Button>
       </header>
       {tab === 'library' && <Library filters={filters} setFilters={setFilters} toast={setToastText} />}
       {tab === 'coverage' && <Coverage goTo={(f) => { setFilters({ ...NO_FILTERS, ...f }); setTab('library'); }} />}

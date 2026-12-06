@@ -1,17 +1,6 @@
 /* The admin area (design guide §6): light/dark, dense, plain. Brand colours only as small accents. */
-body.admin-body {
-  --a-bg: #f4f2f8; --a-panel: #ffffff; --a-text: #1d1a2b; --a-muted: #625d78; --a-line: #dcd7e8;
-  --a-accent: #5b3fd1; --a-accent-ink: #ffffff; --a-good: #127a5a; --a-warn: #a35a00; --a-bad: #b4233f;
-  --a-chip: #ece8f6; --a-heat: 91, 63, 209;
-  background: var(--a-bg); color: var(--a-text); font-size: 15px; color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  body.admin-body {
-    --a-bg: #14111f; --a-panel: #1f1a36; --a-text: #f1edfb; --a-muted: #b2abcc; --a-line: #352d5c;
-    --a-accent: #a77bff; --a-accent-ink: #14111f; --a-good: #36dcb8; --a-warn: #ffd23f; --a-bad: #ff6f8f;
-    --a-chip: #2b2450; --a-heat: 167, 123, 255; color-scheme: dark;
-  }
-}
+/* Colours: the --a-* tokens in styles/tokens.css. */
+body.admin-body { background: var(--a-bg); color: var(--a-text); font-size: 15px; }
 .adm { min-height: 100%; display: flex; flex-direction: column; }
 .adm button, .adm select, .adm input, .adm textarea { font: inherit; color: inherit; }
 .adm-top {
@@ -62,7 +51,10 @@ a.adm-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .chip.check { background: color-mix(in srgb, var(--a-bad) 18%, transparent); color: var(--a-bad); font-weight: 700; }
 .dots { letter-spacing: 1px; font-variant-numeric: tabular-nums; }
 .adm-pager { display: flex; gap: 8px; align-items: center; justify-content: center; }
-.adm-empty { padding: 40px 16px; text-align: center; color: var(--a-muted); background: var(--a-panel); border-radius: 10px; border: 1px dashed var(--a-line); }
+/* States (ui/kit.tsx State): one look for loading, error and empty everywhere in admin. */
+.ui-state.loading { color: var(--a-muted); font-size: 14px; }
+.ui-state.error { color: var(--a-bad); font-weight: 700; }
+.ui-state.empty { padding: 40px 16px; text-align: center; color: var(--a-muted); background: var(--a-panel); border-radius: 10px; border: 1px dashed var(--a-line); }
 
 /* Editor */
 .adm-editor {
@@ -114,12 +106,12 @@ a.adm-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .adm-signin {
   width: min(340px, 100%); display: grid; gap: 10px; align-content: start;
   background: var(--a-panel); border: 1px solid var(--a-line); border-radius: 14px; padding: 24px;
-  box-shadow: 0 1px 2px rgba(20, 17, 31, .06), 0 8px 24px rgba(20, 17, 31, .06);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent), 0 8px 24px color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .adm-signin input, .adm-signin button { font: inherit; color: inherit; }
 .adm-signin-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .adm-signin-head h1 { font-family: var(--font-display); font-size: 20px; line-height: 1.1; margin: 0; }
-.adm-signin-mark { width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: var(--ink, #14111f); border-radius: 10px; }
+.adm-signin-mark { width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: var(--ink); border-radius: 10px; }
 .adm-signin-mark svg { width: 38px; height: 38px; }
 .adm-signin-label { font-weight: 700; font-size: 14px; }
 .adm-signin .adm-field { width: 100%; }

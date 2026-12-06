@@ -6,6 +6,7 @@ import {
 } from '@smartmouth/protocol';
 import { api } from './api.ts';
 import { Editor } from './Editor.tsx';
+import { Button, State } from '../ui/kit.tsx';
 
 export interface Filters {
   q: string; band: string; difficulty: string; category: string; freshness: string; status: string;
@@ -77,7 +78,7 @@ export function Library({ filters, setFilters, toast }: {
         <div className="adm-filters">
           <input className="adm-field search" type="search" placeholder="Search questions, answers, tags, notes" aria-label="Search"
             value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button className="adm-btn primary" onClick={() => setOpen('new')}>New question</button>
+          <Button tone="primary" onClick={() => setOpen('new')}>New question</Button>
         </div>
         <div className="adm-filters">
           {select('band', 'Any age', BANDS.map((b) => [b.id, `${b.label} (${b.ages})`]))}
@@ -90,21 +91,21 @@ export function Library({ filters, setFilters, toast }: {
           {select('season', 'Any season', SEASONS.map((s) => [s, cap(s)]))}
           {select('sort', 'Sort', [['updated', 'Recently changed'], ['created', 'Newest'], ['difficulty', 'Easiest first'], ['plays', 'Most played'], ['correctness', 'Fewest right']])}
           <label className="check"><input type="checkbox" checked={filters.needsCheck} onChange={(e) => set('needsCheck', e.target.checked)} /> Needs a look</label>
-          <button className="adm-btn" onClick={() => { setSearch(''); setFilters(NO_FILTERS); }}>Clear</button>
+          <Button onClick={() => { setSearch(''); setFilters(NO_FILTERS); }}>Clear</Button>
         </div>
 
         {selected.size > 0 && (
           <div className="adm-bulk">
             <b>{selected.size} selected</b>
-            {STATUSES.map((s) => <button key={s} className="adm-btn" onClick={() => bulk(s)}>Set {s}</button>)}
-            <button className="adm-btn" onClick={() => setSelected(new Set())}>Clear selection</button>
+            {STATUSES.map((s) => <Button key={s} onClick={() => bulk(s)}>Set {s}</Button>)}
+            <Button onClick={() => setSelected(new Set())}>Clear selection</Button>
           </div>
         )}
 
-        <div className="adm-count">{error ?? (page ? `${page.total} question${page.total === 1 ? '' : 's'}` : 'Loading…')}</div>
+        {error ? <State kind="error">{error}</State> : page ? <div className="adm-count">{page.total} question{page.total === 1 ? '' : 's'}</div> : <State kind="loading" />}
 
         {page && page.items.length === 0 && (
-          <div className="adm-empty">No questions match. Clear the filters, or add one with <b>New question</b>.</div>
+          <State kind="empty">No questions match. Clear the filters, or add one with <b>New question</b>.</State>
         )}
 
         <div className="adm-list">
@@ -136,9 +137,9 @@ export function Library({ filters, setFilters, toast }: {
 
         {page && page.total > PAGE && (
           <div className="adm-pager">
-            <button className="adm-btn" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>Previous</button>
+            <Button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>Previous</Button>
             <span className="adm-count">{offset + 1}–{Math.min(offset + PAGE, page.total)} of {page.total}</span>
-            <button className="adm-btn" disabled={offset + PAGE >= page.total} onClick={() => setOffset(offset + PAGE)}>Next</button>
+            <Button disabled={offset + PAGE >= page.total} onClick={() => setOffset(offset + PAGE)}>Next</Button>
           </div>
         )}
       </div>

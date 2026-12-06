@@ -9,6 +9,7 @@ import { TriviaHost } from '../games/trivia/TriviaHost.tsx';
 import { bed, fx } from '../games/trivia/audio.ts';
 import { tick } from './sfx.ts';
 import { SnakesHost } from '../games/snakes/SnakesHost.tsx';
+import { Button } from '../ui/kit.tsx';
 
 const KEY = 'smartmouth.host';
 
@@ -107,8 +108,8 @@ function Menu({ onResume, onEnd }: { onResume: () => void; onEnd: () => void }) 
     <div className="menu">
       <div className="display" style={{ fontSize: 72 }}>Paused</div>
       <div className="muted" style={{ fontSize: 32 }}>Every clock has stopped. Nobody loses a second.</div>
-      <button ref={first} className="press game-card" onClick={onResume}><span className="name display">Resume</span></button>
-      <button className="press game-card danger" onClick={onEnd}><span className="name display">End game</span></button>
+      <Button ref={first} look="press" className="game-card" onClick={onResume}><span className="name display">Resume</span></Button>
+      <Button look="press" tone="danger" className="game-card" onClick={onEnd}><span className="name display">End game</span></Button>
     </div>
   );
 }
@@ -250,27 +251,27 @@ function SetupPanel({ view, send, problem }: { view: HostLobbyView; send: (m: Cl
               <div className="setup-label">How hard should the questions be?</div>
               <div className="setup-row">
                 {LEVELS.map((l) => (
-                  <button key={l} className="press setup-btn" aria-pressed={s.level === l} onClick={() => send({ t: 'setup:level', level: l })}>{LEVEL_LABEL[l]}</button>
+                  <Button key={l} look="press" className="setup-btn" aria-pressed={s.level === l} onClick={() => send({ t: 'setup:level', level: l })}>{LEVEL_LABEL[l]}</Button>
                 ))}
               </div>
             </>
           )}
-          <button className="press setup-ready focus-first" onClick={() => send({ t: 'setup:ready' })}>Ready</button>
-          <button className="press setup-back" onClick={() => send({ t: 'setup:back' })}>Back</button>
+          <Button look="press" className="setup-ready focus-first" onClick={() => send({ t: 'setup:ready' })}>Ready</Button>
+          <Button look="press" className="setup-back" onClick={() => send({ t: 'setup:back' })}>Back</Button>
         </>
       )}
       {s.step === 'waiting' && (
         <>
           <div className="setup-wait">Everyone tap <b>Ready</b> on your phone</div>
           <div className="setup-count-line"><b>{readyPeople}</b> of {people.length} ready</div>
-          <button className="press setup-back focus-first" onClick={() => send({ t: 'setup:back' })}>Back to change things</button>
+          <Button look="press" className="setup-back focus-first" onClick={() => send({ t: 'setup:back' })}>Back to change things</Button>
         </>
       )}
       {s.step === 'countdown' && (
         <>
           <div className="setup-wait">Everyone's ready!</div>
           <div key={secs} className="setup-count display">{secs}</div>
-          <button className="press setup-back focus-first" onClick={() => send({ t: 'setup:back' })}>Wait, go back</button>
+          <Button look="press" className="setup-back focus-first" onClick={() => send({ t: 'setup:back' })}>Wait, go back</Button>
         </>
       )}
       <div className="notice">{problem ?? view.notice ?? ''}</div>

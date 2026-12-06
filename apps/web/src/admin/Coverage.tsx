@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { BANDS, CATEGORIES, type Coverage as CoverageData } from '@smartmouth/protocol';
 import { api } from './api.ts';
 import type { Filters } from './Library.tsx';
+import { Button, Card, State } from '../ui/kit.tsx';
 
 /** Below this many live questions a band runs out in a night or two. */
 const THIN = 3;
@@ -11,29 +12,29 @@ export function Coverage({ goTo }: { goTo: (f: Partial<Filters>) => void }) {
   const [data, setData] = useState<CoverageData | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api<CoverageData>('/api/admin/questions/coverage').then(setData).catch((e) => setError(e.message)); }, []);
-  if (!data) return <div className="adm-main"><div className="adm-count">{error ?? 'Loading…'}</div></div>;
+  if (!data) return <div className="adm-main">{error ? <State kind="error">{error}</State> : <State kind="loading" />}</div>;
 
   const max = Math.max(1, ...BANDS.flatMap((b) => Object.values(data.byCategory[b.id]).map(Number)));
   const heat = (n: number) => (n ? { background: `rgba(var(--a-heat), ${0.12 + 0.6 * (n / max)})` } : undefined);
 
   return (
     <div className="adm-main">
-      <section className="adm-card">
+      <Card>
         <h2>Library</h2>
         <div className="adm-totals">
           {(['live', 'review', 'draft', 'retired'] as const).map((s) => (
-            <button key={s} className="adm-btn" onClick={() => goTo({ status: s })}>
+            <Button key={s} onClick={() => goTo({ status: s })}>
               <div><b>{data.totals[s]}</b> <span>{s}</span></div>
-            </button>
+            </Button>
           ))}
-          <button className="adm-btn" onClick={() => goTo({ needsCheck: true })}>
+          <Button onClick={() => goTo({ needsCheck: true })}>
             <div><b style={{ color: data.needsCheck ? 'var(--a-bad)' : undefined }}>{data.needsCheck}</b> <span>need a look</span></div>
-          </button>
+          </Button>
         </div>
         <p className="adm-count">Counts are <b>live</b> questions. A question counts for every age band in its range. Red cells have fewer than {THIN}.</p>
-      </section>
+      </Card>
 
-      <section className="adm-card">
+      <Card>
         <h2>By age and category</h2>
         <div className="adm-scroll">
           <table className="cov">
@@ -62,9 +63,9 @@ export function Coverage({ goTo }: { goTo: (f: Partial<Filters>) => void }) {
             </tbody>
           </table>
         </div>
-      </section>
+      </Card>
 
-      <section className="adm-card">
+      <Card>
         <h2>By age and difficulty</h2>
         <div className="adm-scroll">
           <table className="cov">
@@ -83,7 +84,7 @@ export function Coverage({ goTo }: { goTo: (f: Partial<Filters>) => void }) {
             </tbody>
           </table>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

@@ -9,7 +9,8 @@ _Last updated: 2026-11-26 (overnight)_
 3. **The OpenRouter key.** Smartmouth uses Crayon Box's key "for now" (owner, 2026-11-26). Should it get its own key, with a spending limit?
 4. **Live roasts** (ADR 0013, optional). Are they worth the latency and cost, or is the line bank enough?
 5. **Auto-approve** AI questions for Tweens and up when the checker agrees (ADR 0011)? Off by default.
-6. **The choices the mockups made** that the design guide didn't. They're listed at the bottom of the mockups page.
+6. **ADR 0017 (design language)** now also records how the build follows it (tokens, `ui/kit.tsx`, exceptions; 2026-12-06). Accept it?
+7. **The choices the mockups made** that the design guide didn't. They're listed at the bottom of the mockups page.
 
 Answered 2026-11-26 (recorded in preferences and the ADRs): working names stay; domain `play.303.social`; public
 GitHub; Filthy captions bleeped; Salty may say any names; `/admin` uses our own password; deploy and go public; the TV app

@@ -37,7 +37,7 @@ button, input { font: inherit; color: inherit; }
 .tv-panel {
   height: 100%; border-radius: 40px; padding: 36px 52px;
   background:
-    radial-gradient(ellipse 900px 600px at 25% 30%, rgba(255, 210, 63, .08), transparent 70%),
+    radial-gradient(ellipse 900px 600px at 25% 30%, color-mix(in srgb, var(--spot) 8%, transparent), transparent 70%),
     var(--stage);
   display: grid; grid-template-rows: auto 1fr auto; gap: 24px;
 }
@@ -238,8 +238,8 @@ button, input { font: inherit; color: inherit; }
 .menu .game-card.danger .name { color: var(--hot); }
 /* Always-visible Pause on the TV, in the top margin outside the stage panel (a mouse in a browser; Back on the remote). */
 .tv-menu-btn { position: absolute; top: 8px; right: 96px; height: 40px; padding: 0 18px; border: 0; border-radius: 20px;
-  background: #ffffff1a; color: var(--paper); font: 700 20px var(--font-body); cursor: pointer; z-index: 5; }
-.tv-menu-btn:hover, .tv-menu-btn:focus-visible { background: #ffffff33; outline: 2px solid var(--spot); }
+  background: var(--veil); color: var(--paper); font: 700 20px var(--font-body); cursor: pointer; z-index: 5; }
+.tv-menu-btn:hover, .tv-menu-btn:focus-visible { background: var(--veil-2); outline: 2px solid var(--spot); }
 
 /* ---------- Trivia on a phone ---------- */
 .phone.game { gap: 14px; min-height: 100%; }
@@ -314,7 +314,7 @@ button, input { font: inherit; color: inherit; }
 .title-card { position: relative; display: grid; place-content: center; justify-items: center; text-align: center; gap: 6px; }
 .title-rays {
   position: absolute; left: 50%; top: 50%; width: 1800px; height: 1800px; margin: -900px 0 0 -900px; z-index: 0; opacity: .5;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 210, 63, .16) 0deg 9deg, transparent 9deg 22deg);
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--spot) 16%, transparent) 0deg 9deg, transparent 9deg 22deg);
   animation: rays-in 600ms ease-out both, rays-turn 24s linear infinite;
   mask: radial-gradient(circle, #000 18%, transparent 62%);
 }
@@ -331,7 +331,7 @@ button, input { font: inherit; color: inherit; }
 /* The reveal: the right answer pops and glows; the others shrink back. */
 .answer { transition: opacity 300ms ease, transform 300ms ease; }
 .answer.dim { transform: scale(.96); }
-.answer.correct { animation: correct-pop 650ms var(--pop) both; box-shadow: 0 0 0 6px var(--zap), 0 0 48px rgba(54, 220, 184, .55), var(--shadow-tv); }
+.answer.correct { animation: correct-pop 650ms var(--pop) both; box-shadow: 0 0 0 6px var(--zap), 0 0 48px color-mix(in srgb, var(--zap) 55%, transparent), var(--shadow-tv); }
 @keyframes correct-pop { 0% { transform: scale(1); } 45% { transform: scale(1.05); } 100% { transform: scale(1.02); } }
 
 /* The leaderboard rises in before its rows start to move. */
@@ -358,7 +358,7 @@ button, input { font: inherit; color: inherit; }
   100% { transform: translate3d(var(--drift), 1080px, 0) rotateZ(var(--spin)) rotateX(720deg); opacity: 0; }
 }
 /* The bang: a white flash and a jolt as the answer lands. */
-.bang-flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(circle at 50% 60%, rgba(255, 246, 230, .75), rgba(255, 246, 230, 0) 70%); animation: bang-flash 520ms ease-out both; }
+.bang-flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--paper) 75%, transparent), transparent 70%); animation: bang-flash 520ms ease-out both; }
 @keyframes bang-flash { from { opacity: 1; } to { opacity: 0; } }
 .board:has(.answer.correct) { animation: bang-jolt 380ms cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes bang-jolt { 0% { transform: scale(1.03); } 40% { transform: scale(.985) translateY(4px); } 100% { transform: none; } }
@@ -422,7 +422,7 @@ button, input { font: inherit; color: inherit; }
 .q-pic img.on { opacity: 1; }
 .q-pic figcaption, .pic-credit {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 10px; font-size: 15px; line-height: 1.2; color: var(--paper);
-  background: linear-gradient(transparent, rgba(20, 17, 31, .85)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 85%, transparent)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .pic-card { position: relative; }
 .pic-card img { object-fit: cover; }

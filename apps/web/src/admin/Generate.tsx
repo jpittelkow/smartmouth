@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { BANDS, SPICES, SPICE_LABEL, spiceAllows, spiceCap, type Band, type Spice } from '@smartmouth/protocol';
 import { api } from './api.ts';
 import type { Filters } from './Library.tsx';
+import { Button, Card, State } from '../ui/kit.tsx';
 
 interface JobResult { id: number; prompt: string; ageMin: Band; status: 'live' | 'review'; note: string }
 interface Job {
@@ -68,15 +69,15 @@ export function Generate({ goTo, toast }: { goTo: (f: Partial<Filters>) => void;
     }
   };
 
-  if (!status) return <div className="adm-main"><div className="adm-count">{error ?? 'Loading…'}</div></div>;
+  if (!status) return <div className="adm-main">{error ? <State kind="error">{error}</State> : <State kind="loading" />}</div>;
   const jobRunning = status.jobs.some((j) => j.state === 'running');
   const total = bands.length * perBand;
 
   return (
     <div className="adm-main">
-      <form className="adm-card gen-form" onSubmit={submit}>
+      <Card as="form" className="gen-form" onSubmit={submit}>
         <h2>Write questions with AI</h2>
-        {!status.enabled && <p style={{ color: 'var(--a-bad)' }}>No OpenRouter key on the server (OPENROUTER_API_KEY).</p>}
+        {!status.enabled && <State kind="error">No OpenRouter key on the server (OPENROUTER_API_KEY).</State>}
         <label className="gen-label">What about?
           <input className="adm-field" value={topic} maxLength={300} placeholder="e.g. Paw Patrol, the ocean, 80s music"
             onChange={(e) => setTopic(e.target.value)} />
@@ -114,10 +115,10 @@ export function Generate({ goTo, toast }: { goTo: (f: Partial<Filters>) => void;
           </label>
         )}
         <div className="gen-row">
-          <button className="adm-btn primary" type="submit" disabled={busy || jobRunning || !status.enabled || topic.trim().length < 2 || !bands.length}>
+          <Button tone="primary" type="submit" disabled={busy || jobRunning || !status.enabled || topic.trim().length < 2 || !bands.length}>
             {jobRunning ? 'Writing…' : `Write ${total} question${total === 1 ? '' : 's'}`}
-          </button>
-          {error && <span role="alert" style={{ color: 'var(--a-bad)' }}>{error}</span>}
+          </Button>
+          {error && <State kind="error">{error}</State>}
         </div>
         {status.models && (
           <p className="adm-count">
@@ -125,7 +126,7 @@ export function Generate({ goTo, toast }: { goTo: (f: Partial<Filters>) => void;
             Each batch may spend up to ${status.models.budget.toFixed(2)}. New live questions are recorded in Salty's voices afterwards.
           </p>
         )}
-      </form>
+      </Card>
 
       {status.voice?.enabled && (status.voice.busy || status.voice.lastRun) && (
         <div className="adm-count gen-voice">
@@ -133,6 +134,7 @@ export function Generate({ goTo, toast }: { goTo: (f: Partial<Filters>) => void;
         </div>
       )}
 
+      {status.jobs.length === 0 && <State kind="empty">No AI runs yet. Pick a topic above and Salty's writers get to work.</State>}
       {status.jobs.map((j) => <JobCard key={j.id} job={j} goTo={goTo} />)}
     </div>
   );
@@ -141,7 +143,7 @@ export function Generate({ goTo, toast }: { goTo: (f: Partial<Filters>) => void;
 function JobCard({ job, goTo }: { job: Job; goTo: (f: Partial<Filters>) => void }) {
   const live = job.results.filter((r) => r.status === 'live').length;
   return (
-    <section className="adm-card gen-job">
+    <Card className="gen-job">
       <h2>
         {job.request.topic} <span className="adm-count">{job.request.bands.map(bandLabel).join(', ')} · {job.request.perBand} each</span>
         <span className={`chip ${job.state === 'failed' ? 'retired' : job.state === 'done' ? 'live' : 'review'}`}>{job.state}</span>
@@ -152,7 +154,7 @@ function JobCard({ job, goTo }: { job: Job; goTo: (f: Partial<Filters>) => void 
           <div className="gen-row">
             <b>{live} live, {job.results.length - live} in review</b>
             <span className="adm-spacer" />
-            {job.results.length - live > 0 && <button className="adm-btn" onClick={() => goTo({ status: 'review', source: 'ai' })}>Review the rest</button>}
+            {job.results.length - live > 0 && <Button onClick={() => goTo({ status: 'review', source: 'ai' })}>Review the rest</Button>}
           </div>
           <ul className="gen-results">
             {job.results.map((r) => (
@@ -175,6 +177,6 @@ function JobCard({ job, goTo }: { job: Job; goTo: (f: Partial<Filters>) => void 
         </details>
       )}
       <div className="adm-count">Spent ${job.cost.toFixed(3)}</div>
-    </section>
+    </Card>
   );
 }

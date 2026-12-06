@@ -25,4 +25,23 @@
   --shadow-tv: 8px 8px 0 var(--ink);
   --shadow-phone: 5px 5px 0 var(--ink);
   --pop: cubic-bezier(.34, 1.56, .64, 1);
+
+  /* White veils over the stage (menu buttons). */
+  --veil: #ffffff1a;
+  --veil-2: #ffffff33;
+}
+
+/* The admin area (design guide §6): light and dark, dense, plain. Dark borrows the stage colours above. */
+body.admin-body {
+  --a-bg: #f4f2f8; --a-panel: #ffffff; --a-text: #1d1a2b; --a-muted: #625d78; --a-line: #dcd7e8;
+  --a-accent: #5b3fd1; --a-accent-ink: #ffffff; --a-good: #127a5a; --a-warn: #a35a00; --a-bad: #b4233f;
+  --a-chip: #ece8f6; --a-heat: 91, 63, 209;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  body.admin-body {
+    --a-bg: var(--ink); --a-panel: var(--stage); --a-text: #f1edfb; --a-muted: #b2abcc; --a-line: #352d5c;
+    --a-accent: var(--grape); --a-accent-ink: var(--ink); --a-good: var(--zap); --a-warn: var(--spot); --a-bad: #ff6f8f;
+    --a-chip: var(--stage-2); --a-heat: 167, 123, 255; color-scheme: dark;
+  }
 }

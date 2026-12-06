@@ -8,6 +8,7 @@ import { useSocket, store, save } from '../socket.ts';
 import { BandIcon, Blob } from '../ui/art.tsx';
 import { TriviaController } from '../games/trivia/TriviaController.tsx';
 import { SnakesController } from '../games/snakes/SnakesController.tsx';
+import { Button } from '../ui/kit.tsx';
 
 const seatKey = (code: string) => `smartmouth.seat.${code}`;
 const LAST_NAME = 'smartmouth.name';
@@ -80,16 +81,16 @@ function Join({ code, setCode, error, online, onJoin }: {
         <label as-label="true">How old are you?</label>
         <div className="bands" role="group" aria-label="How old are you?" style={{ marginTop: 8 }}>
           {BANDS.map((b) => (
-            <button type="button" key={b.id} className="press band-btn" aria-pressed={band === b.id} onClick={() => setBand(b.id)}>
+            <Button type="button" key={b.id} look="press" className="band-btn" aria-pressed={band === b.id} onClick={() => setBand(b.id)}>
               <BandIcon band={b.id} />
               <span className="label">{b.label}</span>
               <span className="ages">{b.ages}</span>
-            </button>
+            </Button>
           ))}
         </div>
       </div>
       <div className="error" role="alert">{error ?? (online ? '' : 'Connecting…')}</div>
-      <button className="press primary big-btn" type="submit" disabled={!ready}>Join</button>
+      <Button look="press" tone="primary" className="big-btn" type="submit" disabled={!ready}>Join</Button>
     </form>
   );
 }
@@ -100,13 +101,13 @@ function AvatarPick({ view, onPick, onSkip }: { view: PlayerView; onPick: (a: nu
       <h1 className="display">Pick your blob</h1>
       <div className="avatars">
         {Array.from({ length: AVATAR_COUNT }, (_, a) => (
-          <button key={a} className="press avatar-btn" aria-pressed={view.you.avatar === a} aria-label={`Blob ${a + 1}`}
+          <Button key={a} look="press" className="avatar-btn" aria-pressed={view.you.avatar === a} aria-label={`Blob ${a + 1}`}
             onClick={() => onPick(a)} style={{ background: 'var(--stage)' }}>
             <Blob avatar={a} color={view.you.color ?? PLAYER_COLORS[0]} />
-          </button>
+          </Button>
         ))}
       </div>
-      <button className="press big-btn" onClick={onSkip}>Skip</button>
+      <Button look="press" className="big-btn" onClick={onSkip}>Skip</Button>
     </div>
   );
 }
@@ -129,12 +130,12 @@ function Waiting({ view, send, online, onLeave }: {
       </div>
       {view.you.isAdmin && (
         <>
-          <button className="press big-btn" onClick={() => setSheet((s) => !s)}>{sheet ? 'Close grown-up controls' : 'Grown-up controls'}</button>
+          <Button look="press" className="big-btn" onClick={() => setSheet((s) => !s)}>{sheet ? 'Close grown-up controls' : 'Grown-up controls'}</Button>
           {sheet && <AdminSheet view={view} onSpice={(s) => send({ t: 'admin:spice', spice: s })} onVoice={(v) => send({ t: 'admin:voice', voice: v })}
             onDrama={(d) => send({ t: 'admin:drama', drama: d })} onLength={(n) => send({ t: 'admin:length', length: n })} onBots={(add) => send({ t: 'admin:bots', add })} />}
         </>
       )}
-      <button className="press" style={{ padding: 12 }} onClick={onLeave}>Leave the game</button>
+      <Button look="press" style={{ padding: 12 }} onClick={onLeave}>Leave the game</Button>
     </div>
   );
 }
@@ -147,8 +148,8 @@ function AdminSheet({ view, onSpice, onVoice, onDrama, onLength, onBots }: {
       <h2>Spice level</h2>
       <div className="spice-row">
         {SPICES.map((s) => (
-          <button key={s} className="press" aria-pressed={view.spice.chosen === s} disabled={!spiceAllows(view.spice.cap, s)}
-            onClick={() => onSpice(s)}>{SPICE_LABEL[s]}</button>
+          <Button key={s} look="press" aria-pressed={view.spice.chosen === s} disabled={!spiceAllows(view.spice.cap, s)}
+            onClick={() => onSpice(s)}>{SPICE_LABEL[s]}</Button>
         ))}
       </div>
       <div className="muted">
@@ -159,14 +160,14 @@ function AdminSheet({ view, onSpice, onVoice, onDrama, onLength, onBots }: {
       <h2>Game length</h2>
       <div className="spice-row">
         {LENGTHS.map((n) => (
-          <button key={n} className="press" aria-pressed={view.length === n} onClick={() => onLength(n)}>{LENGTH_LABEL[n]} · {LENGTH_QUESTIONS[n]}</button>
+          <Button key={n} look="press" aria-pressed={view.length === n} onClick={() => onLength(n)}>{LENGTH_LABEL[n]} · {LENGTH_QUESTIONS[n]}</Button>
         ))}
       </div>
       <div className="muted">Questions in the next trivia game.</div>
       <h2>Drama</h2>
       <div className="spice-row">
         {DRAMAS.map((d) => (
-          <button key={d} className="press" aria-pressed={view.drama === d} onClick={() => onDrama(d)}>{d === 'full' ? 'Full drama' : 'Quick'}</button>
+          <Button key={d} look="press" aria-pressed={view.drama === d} onClick={() => onDrama(d)}>{d === 'full' ? 'Full drama' : 'Quick'}</Button>
         ))}
       </div>
       <div className="muted">For Snake Manor's big reveals. Quick cuts the long pauses short. Starts with the next game.</div>
@@ -174,8 +175,8 @@ function AdminSheet({ view, onSpice, onVoice, onDrama, onLength, onBots }: {
         <>
           <h2>House bots</h2>
           <div className="spice-row">
-            <button className="press" disabled={view.playerCount >= MAX_PLAYERS} onClick={() => onBots(true)}>Add a bot</button>
-            <button className="press" onClick={() => onBots(false)}>Remove bots</button>
+            <Button look="press" disabled={view.playerCount >= MAX_PLAYERS} onClick={() => onBots(true)}>Add a bot</Button>
+            <Button look="press" onClick={() => onBots(false)}>Remove bots</Button>
           </div>
           <div className="muted">Bots fill seats so you can try a game with fewer people (Snake Manor needs 5). They play by simple rules, not real tactics.</div>
         </>
