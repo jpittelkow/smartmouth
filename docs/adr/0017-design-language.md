@@ -1,6 +1,6 @@
 # 0017. Design language: a late-night cartoon game show
 
-- **Status:** Proposed
+- **Status:** Accepted (owner, 2026-12-06)
 - **Date:** 2026-11-26
 
 ## Context
