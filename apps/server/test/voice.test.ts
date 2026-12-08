@@ -136,3 +136,58 @@ test('a recording plays only when it says the line’s current words (a reused i
   writeFileSync(bank.fileFor('male'), JSON.stringify({ voice: 'm', model: 'm', lines: { a: 'm-a.mp3' }, questions: {} }));
   assert.equal(bank.lineAudio('a', 20_000, 'male', 'New joke.'), null, 'a manifest without lineText plays nothing');
 });
+
+test('wav recordings become mp3 (ADR 0013): the manifest follows, the length the server measures stays right, a re-run changes nothing', async (t) => {
+  const { spawnSync } = await import('node:child_process');
+  if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) return t.skip('ffmpeg is not installed here (the server image has it)');
+  const { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const data = mkdtempSync(join(tmpdir(), 'sm-mp3-'));
+  const dir = join(data, 'media', 'voice', 'v');
+  mkdirSync(dir, { recursive: true });
+  mkdirSync(join(data, 'voice'));
+  // 24 kHz 16-bit mono, as Gemini sends it: 2 s and 5 s of a quiet tone.
+  const wav = (ms: number) => {
+    const n = 24 * ms;
+    const b = Buffer.alloc(44 + n * 2);
+    b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+    b.writeUInt32LE(24_000, 24); b.writeUInt32LE(48_000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+    for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(6000 * Math.sin(i / 9)), 44 + i * 2);
+    return b;
+  };
+  writeFileSync(join(dir, 'a.wav'), wav(2000));
+  writeFileSync(join(dir, 'b.wav'), wav(5000));
+  writeFileSync(join(dir, 'old.mp3'), Buffer.alloc(16_000));
+  const manifestFile = join(data, 'voice', 'manifest-female.json');
+  const manifest = {
+    voice: 'test', model: 'test', lines: { l1: 'v/a.wav', l2: 'v/old.mp3', l3: 'v/gone.wav' }, lineText: { l1: 'one', l2: 'two', l3: 'three' },
+    questions: { 7: { prompt: 'v/b.wav', answers: ['v/a.wav', null], nice: { prompt: 'v/a.wav' } } },
+  };
+  writeFileSync(manifestFile, JSON.stringify(manifest));
+  const tool = fileURLToPath(new URL('../../../tools/voice/voice.mjs', import.meta.url));
+  const run = (env: Record<string, string> = {}) => spawnSync(process.execPath, [tool, 'convert'], { env: { ...process.env, DATA_DIR: data, OPENROUTER_API_KEY: '', ...env }, encoding: 'utf8' });
+
+  const first = run();
+  assert.equal(first.status, 0, first.stderr);
+  const now = JSON.parse(readFileSync(manifestFile, 'utf8'));
+  assert.deepEqual(now.lines, { l1: 'v/a.mp3', l2: 'v/old.mp3', l3: 'v/gone.wav' }, 'a wav with no file keeps its entry');
+  assert.deepEqual(now.questions['7'], { prompt: 'v/b.mp3', answers: ['v/a.mp3', null], nice: { prompt: 'v/a.mp3' } });
+  assert.deepEqual(now.lineText, manifest.lineText);
+  assert.deepEqual(JSON.parse(readFileSync(manifestFile + '.before-mp3', 'utf8')), manifest, 'the manifest as it was is kept');
+  assert.ok(existsSync(join(dir, 'a.wav')), 'the wav files stay');
+  // A third the size, and the server still measures the same length from it (within the encoder's padding).
+  assert.ok(statSync(join(dir, 'b.mp3')).size < statSync(join(dir, 'b.wav')).size / 2.5);
+  const bank = new VoiceBank(LINES, join(data, 'voice', 'manifest.json'), join(data, 'media'));
+  assert.ok(Math.abs(bank.clipsMs(['/media/voice/v/b.mp3']) - 5000) < 120, `${bank.clipsMs(['/media/voice/v/b.mp3'])} ms`);
+  assert.ok(Math.abs(bank.clipsMs(['/media/voice/v/a.mp3']) - 2000) < 120);
+
+  const again = run();
+  assert.equal(again.status, 0, again.stderr);
+  assert.match(again.stdout, /converted 0;/);
+  assert.deepEqual(JSON.parse(readFileSync(manifestFile, 'utf8')), now);
+
+  assert.equal(run({ DELETE_WAV: '1' }).status, 0);
+  assert.ok(!existsSync(join(dir, 'a.wav')) && !existsSync(join(dir, 'b.wav')) && existsSync(join(dir, 'a.mp3')), 'only the wav behind an mp3 goes');
+});

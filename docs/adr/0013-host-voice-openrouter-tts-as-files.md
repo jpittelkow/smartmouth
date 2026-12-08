@@ -54,6 +54,16 @@ its narrator with ElevenLabs v4 through OpenRouter's `POST /api/v1/audio/speech`
 - The server keeps the clock (ADR 0004): the report counts only from the TV, only for the cue being said, only for
   pauses that already wait for him (never a question's timer), and adds at most 15 s to the server's own estimate.
 
+**Built 2026-12-08 (still Proposed): the files really are MP3**
+- This ADR said MP3 from the start, when ElevenLabs (which sends mp3) was the model. The tool saved whatever the
+  model sent. Gemini sends only wav, the owner picked a Gemini voice the same day, and no conversion step was added:
+  the note above recorded "wav" and the server was taught to measure wav, but the decision line was never checked
+  against it. So the whole bank in that voice was wav: three times the size, and never kept by Cloudflare.
+- `tools/voice/voice.mjs` now saves mp3 whatever the model sends (`mp3.mjs`, ffmpeg in the image), at 128 kbit/s.
+  `voice.mjs convert` turns the recordings already made into mp3 and points the manifests at them.
+- **Still not done: "levelled to one loudness".** Nothing levels the voice recordings. It changes how every clip
+  sounds, so it waits for the owner (open question 8).
+
 ## Consequences
 - The voice is instant in play and costs nothing per game, but every new line costs a speech call (paid once).
 - The line bank decides how funny the game is. Writing and reviewing it is real, ongoing work.

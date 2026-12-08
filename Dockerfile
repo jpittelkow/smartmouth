@@ -9,6 +9,8 @@ COPY apps/web ./apps/web
 RUN npm ci --no-audit --no-fund && npm --workspace @smartmouth/web run build
 
 FROM node:24-alpine
+# Recordings are saved as mp3 (ADR 0013); ffmpeg turns the wav some voices send into it (tools/voice/mp3.mjs).
+RUN apk add --no-cache ffmpeg
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages ./packages

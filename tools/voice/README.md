@@ -59,6 +59,24 @@ voice in `SALTY_VOICES` (server `.env`, e.g. `female=google/gemini-3.8-flash-tts
 
 A voice is written `<model>:<voice>`. ElevenLabs acts from tags in the text (`[sighs]`) and returns mp3; its stock
 voices retire on 2026-12-31. Gemini and Fish Audio act from a written direction (tags become delivery cues and are
-stripped from the spoken text); Gemini returns wav.
+stripped from the spoken text). Gemini answers only in wav; `voice.mjs` turns that into mp3 before saving
+([mp3.mjs](mp3.mjs), needs ffmpeg, which the image has).
+
+## Every recording is an mp3
+ADR 0013 says so, and it matters: a wav is three times the size, and Cloudflare doesn't keep wav files at all, so
+every play of one was fetched from the home server (measured 2026-12-08). Files are 128 kbit/s with no tags, the
+rate the server measures a clip's length by.
+
+Recordings made before 2026-12-08 were saved as wav. Convert them once, after deploying an image that has ffmpeg:
+```bash
+ssh root@192.168.1.4 "docker exec -e DRY=1 smartmouth node tools/voice/voice.mjs convert"   # counts, changes nothing
+ssh root@192.168.1.4 "docker exec smartmouth node tools/voice/voice.mjs convert"
+```
+It makes an mp3 beside every wav a manifest names and points the manifests at them (each manifest is first copied to
+`manifest-<slot>.json.before-mp3`). No key, no spend, and running it again does nothing. The server picks up the
+manifests within 10 seconds. The wav files stay until `-e DELETE_WAV=1` is added to a later run. A `bank` run does
+the same for any wav it comes across, so nothing is ever recorded twice.
+
+The audition scripts (`audition-*.mjs`) still write wav: those pages are for listening once, not for the game.
 
 Voices must be stock or designed voices. Never a clone or an imitation of a real person (ADR 0013, 0014).

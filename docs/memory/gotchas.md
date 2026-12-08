@@ -53,7 +53,7 @@ _Last updated: 2026-12-08_
   `289dedc`). The `snakes-platform` test catches it.
 - OpenRouter lists speech models at `/api/v1/audio/speech/models/<id>`, not in `/api/v1/models`. `openai/gpt-4o-mini-tts` isn't
   there.
-- Gemini TTS returns only wav or pcm (about 48 KB a second). ElevenLabs stock voices retire on 2026-12-31. Fish Audio S2.1 Pro works with no
+- Gemini TTS returns only wav or pcm (about 48 KB a second); the tool converts it to mp3 before saving. ElevenLabs stock voices retire on 2026-12-31. Fish Audio S2.1 Pro works with no
   voice given and takes `instructions`.
 - One request at a time: the shared key's in-flight budget gives 402s for parallel calls (found by Crayon Box).
 - Lyria 3 music on OpenRouter returns audio only with `"modalities": ["text", "audio"]` and `"stream": true` (base64 mp3 in
@@ -62,8 +62,11 @@ _Last updated: 2026-12-08_
   by the TV (`host:speech`, 2026-12-08): a new way of playing Salty on the TV has to keep sending it, or pauses go
   back to cutting him off on a slow device.
 - Cloudflare does **not** keep wav: it caches by file extension, and wav isn't on its list (measured 2026-12-08:
-  `cf-cache-status: DYNAMIC` for Gemini's wav clips, `HIT` for mp3). Every wav clip is fetched from the home server
-  on every play, at three times an mp3's size, until a cache rule covers `/media/*.wav` or the clips become mp3.
+  `cf-cache-status: DYNAMIC` for Gemini's wav clips, `HIT` for mp3). A wav the game plays is fetched from the home
+  server on every play, at three times an mp3's size. So recordings are saved as mp3 (`tools/voice/mp3.mjs`); a new
+  kind of file for the game should have an extension on Cloudflare's list too.
+- The recording tool needs ffmpeg (in the image since 2026-12-08) for any voice that answers in wav. mp3s must stay
+  128 kbit/s with no tags: the server measures a clip's length as 16 bytes a ms.
 - Cloudflare keeps `/media` files for a year, response headers included. After a header change, old copies still carry
   the old headers (a cached CORP header stopped the sound audition playing, 2026-11-27): link to `?v=<stamp>` or purge.
 
