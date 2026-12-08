@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SPICES, spiceAllows } from '@smartmouth/protocol';
-import { VoiceBank, caption, type Moment } from '../src/voice.ts';
+import { VoiceBank, caption, notMp3, type Moment } from '../src/voice.ts';
 import { startServer } from '../src/http.ts';
 
 const LINES = fileURLToPath(new URL('../../../content/voice/lines.json', import.meta.url));
@@ -182,6 +182,15 @@ test('wav recordings become mp3 (ADR 0013): the manifest follows, the length the
   const bank = new VoiceBank(LINES, join(data, 'voice', 'manifest.json'), join(data, 'media'));
   assert.ok(Math.abs(bank.clipsMs(['/media/voice/v/b.mp3']) - 5000) < 120, `${bank.clipsMs(['/media/voice/v/b.mp3'])} ms`);
   assert.ok(Math.abs(bank.clipsMs(['/media/voice/v/a.mp3']) - 2000) < 120);
+
+  // The server says so in its log while a manifest still names a recording that isn't mp3, and stops once none does.
+  const warned: string[] = [];
+  bank.warn = (m) => warned.push(m);
+  bank.lineAudio('l1', 0, 'female');
+  assert.equal(warned.length, 1);
+  assert.match(warned[0]!, /1 recordings are not mp3/, 'the wav with no file is still named');
+  assert.equal(notMp3(manifest), 5);
+  assert.equal(notMp3({ ...now, lines: { l1: 'v/a.mp3' } }), 0);
 
   const again = run();
   assert.equal(again.status, 0, again.stderr);

@@ -43,6 +43,18 @@ export function caption(text: string): string {
   return text.replace(/\[[^\]]+\]\s*/g, '').replace(/\{[^}]+\}\s*/g, '').replace(BLEEP, '★★★★').replace(/\s{2,}/g, ' ').trim();
 }
 
+/**
+ * How many of a manifest's recordings aren't mp3. Every recording should be (ADR 0013): a wav is three times the
+ * size and Cloudflare doesn't keep it, so each play comes from the home server (found 2026-12-08).
+ */
+export function notMp3(m: { lines: Record<string, string>; questions: Record<string, unknown> }): number {
+  const files: unknown[] = Object.values(m.lines ?? {});
+  for (const q of Object.values(m.questions ?? {}) as Array<Reads & { nice?: Reads }>) {
+    for (const r of [q, q?.nice]) if (r) files.push(r.prompt, r.explain, ...(r.answers ?? []));
+  }
+  return files.filter((f) => typeof f === 'string' && !f.endsWith('.mp3')).length;
+}
+
 export class VoiceBank {
   lines: Line[];
   manifestFile: string;
@@ -50,6 +62,8 @@ export class VoiceBank {
 
   /** DATA_DIR/media: where the clips are, to measure them. */
   mediaDir: string | null;
+  /** Where a warning about the recordings goes (main.ts sends it to the log; tests leave it off). */
+  warn: (message: string) => void = () => {};
   private lengths = new Map<string, number>();
 
   constructor(linesFile: string, manifestFile: string, mediaDir: string | null = null) {
@@ -71,7 +85,12 @@ export class VoiceBank {
       c.checked = now;
       try {
         const mtime = statSync(file).mtimeMs;
-        if (mtime !== c.mtime) { c.m = JSON.parse(readFileSync(file, 'utf8')) as Manifest; c.mtime = mtime; }
+        if (mtime !== c.mtime) {
+          c.m = JSON.parse(readFileSync(file, 'utf8')) as Manifest;
+          c.mtime = mtime;
+          const other = notMp3(c.m);
+          if (other) this.warn(`${file}: ${other} recordings are not mp3 (ADR 0013). Run: node tools/voice/voice.mjs convert`);
+        }
       } catch {
         c.m = null; c.mtime = 0;
       }

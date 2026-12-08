@@ -20,6 +20,8 @@ const port = Number(env.PORT ?? 8470);
 const dataDir = resolve(env.DATA_DIR ?? repo('data'));
 const key = env.OPENROUTER_API_KEY?.trim() || null;
 const voiceRunner = key ? new VoiceRunner(repo('tools/voice/voice.mjs'), VoiceRunner.parse(env.SALTY_VOICES)) : null;
+const voice = new VoiceBank(repo('content/voice/lines.json'), join(dataDir, 'voice', 'manifest.json'), join(dataDir, 'media'));
+voice.warn = (m) => console.warn(m);
 const { server } = await startServer({
   port,
   publicUrl: env.PUBLIC_URL?.trim() || null,
@@ -40,7 +42,7 @@ const { server } = await startServer({
     onPublished: () => voiceRunner?.request(),
     pictures: key ? (id) => addPictures(db, join(dataDir, 'media'), openRouterChat(key), id) : undefined,
   }),
-  voice: new VoiceBank(repo('content/voice/lines.json'), join(dataDir, 'voice', 'manifest.json'), join(dataDir, 'media')),
+  voice,
   onDb: (db) => {
     const { added, problems } = loadSeeds(db, repo('content/seed'), Date.now());
     if (added) console.log(`added ${added} seed questions`);
