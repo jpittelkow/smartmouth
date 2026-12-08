@@ -45,6 +45,15 @@ its narrator with ElevenLabs v4 through OpenRouter's `POST /api/v1/audio/speech`
   question's read-aloud and its follow-up line arrive in the cue for their moment.
 - `tools/voice/voice.mjs` (`audition` | `bank`) runs inside the container, keeps files that already exist, and stops at `MAX_USD`.
 
+**Built 2026-12-08 (still Proposed): pauses wait for what the TV really plays**
+- Since 2026-11-27 a pause waits for Salty: the server adds up the clips' running time from their file sizes and
+  holds the stage until then plus a beat. That assumed a clip starts the moment its cue is sent. On the owner's
+  Shield it didn't, and he was cut off before the end.
+- The TV loads all of a cue's clips when the cue arrives, and when a clip starts it tells the server how much longer
+  he will be talking (`host:speech`). The server moves the end of the pause to match.
+- The server keeps the clock (ADR 0004): the report counts only from the TV, only for the cue being said, only for
+  pauses that already wait for him (never a question's timer), and adds at most 15 s to the server's own estimate.
+
 ## Consequences
 - The voice is instant in play and costs nothing per game, but every new line costs a speech call (paid once).
 - The line bank decides how funny the game is. Writing and reviewing it is real, ongoing work.

@@ -5,6 +5,7 @@ import { APP_NAME, BANDS, LEVELS, LEVEL_LABEL, MAX_PLAYERS, SPICE_LABEL, type Cl
 import { useSocket, store, save, serverNow } from '../socket.ts';
 import { Blob, Grin, Tick } from '../ui/art.tsx';
 import { SaltyBadge } from './SaltyStrip.tsx';
+import { onSpeech } from './voice.ts';
 import { TriviaHost } from '../games/trivia/TriviaHost.tsx';
 import { bed, fx } from '../games/trivia/audio.ts';
 import { tick } from './sfx.ts';
@@ -39,6 +40,12 @@ export function Host() {
       else if (m.t === 'error') setProblem(m.message);
     },
   );
+
+  // Salty's clips can start late on a slow TV: the player says how long he'll really be, and the game waits.
+  useEffect(() => {
+    onSpeech((key, endsIn) => send({ t: 'host:speech', key, endsIn }));
+    return () => onSpeech(null);
+  }, [send]);
 
   // Back on the TV remote: in a game it opens the menu (never quits mid-game, guide §6 TV rule 5); in the lobby
   // the shell asks before quitting.

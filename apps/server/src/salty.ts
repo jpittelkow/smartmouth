@@ -24,9 +24,17 @@ export interface SaltyState {
   drunkStage?: DrunkStage;
   /** While the welcome is being said (until this time), a join hello and the idle lines wait for it to finish. */
   welcomeUntil: number;
+  /**
+   * When the cue's audio ends (0: nothing to hear). First the server's own estimate from the files; later if the TV
+   * says it is running behind (`speechRunsLate`), but never past `speechLimit`.
+   */
+  speechEnds: number;
+  speechLimit: number;
 }
 
-export const newSalty = (): SaltyState => ({ stageKey: '', cue: null, recent: [], pending: null, seq: 0, spokeAt: 0, idle: 0, welcomeUntil: 0 });
+export const newSalty = (): SaltyState => ({
+  stageKey: '', cue: null, recent: [], pending: null, seq: 0, spokeAt: 0, idle: 0, welcomeUntil: 0, speechEnds: 0, speechLimit: 0,
+});
 
 /**
  * The home screen always opens with the welcome (owner, 2026-12-04): "Welcome to Smartmouth", then how to play, before
@@ -173,8 +181,32 @@ export function updateSalty(room: Room, bank: VoiceBank | null, now: number): nu
     st.welcomeUntil = ms ? now + ms + WELCOME_TAIL_MS : 0;
   }
   // A line in timed parts runs until its last part has been said.
-  if (parts?.length) return Math.max(0, ...parts.map((p) => p.at - now + (p.clip ? bank.clipsMs([p.clip]) : 0)));
-  return bank.clipsMs(clips);
+  const ms = parts?.length ? Math.max(0, ...parts.map((p) => p.at - now + (p.clip ? bank.clipsMs([p.clip]) : 0))) : bank.clipsMs(clips);
+  st.speechEnds = ms ? now + ms : 0;
+  st.speechLimit = ms ? now + ms + SPEECH_LATE_MAX_MS : 0;
+  return ms;
+}
+
+/** The most a slow TV can add to a cue's time. It bounds what one message can do to the game's clock (ADR 0004). */
+export const SPEECH_LATE_MAX_MS = 15_000;
+/** Lateness under this is covered by the beat the game leaves after Salty anyway. */
+const SPEECH_LATE_MIN_MS = 250;
+
+/**
+ * The TV says it will still be saying cue `key` for `endsIn` ms (owner's Shield test, 2026-12-08: the audio lagged
+ * and was cut off). The server's estimate assumes a clip starts the moment its cue is sent; a TV that takes a while
+ * to fetch and start each clip ends later than that. Returns the new end of the cue's audio for the caller to hold
+ * the game to, or null when nothing changes: an old cue, a silent one, or an end no later than already expected.
+ */
+export function speechRunsLate(room: Room, key: string, endsIn: number, now: number): number | null {
+  const st = room.salty;
+  if (!st.cue || st.cue.key !== key || !st.speechEnds || !Number.isFinite(endsIn) || endsIn <= 0) return null;
+  const until = Math.min(now + endsIn, st.speechLimit);
+  if (until - st.speechEnds < SPEECH_LATE_MIN_MS) return null;
+  st.speechEnds = until;
+  // The welcome is still protected: the held hello and the idle lines wait for its real end.
+  if (now < st.welcomeUntil) st.welcomeUntil = Math.max(st.welcomeUntil, until + WELCOME_TAIL_MS);
+  return until;
 }
 
 /** A player joined the lobby: Salty says hello (in a game, the next stage's line covers it). */

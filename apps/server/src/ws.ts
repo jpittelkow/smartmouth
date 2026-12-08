@@ -8,7 +8,7 @@ import { RateLimit, clientAddress, originAllowed } from './limits.ts';
 import { normalizeCode } from './codes.ts';
 import type { Db } from './db.ts';
 import { startProblem, botMovesFor, holdForSpeech, pauseGame, resumeGame, deadline, drainLog, endGame, gameIntent, pruneLimits, skip, startGame, syncRoom, tickGame } from './gameRuntime.ts';
-import { idleCue, cueJoin, cueWelcome, readsFor, updateSalty } from './salty.ts';
+import { idleCue, cueJoin, cueWelcome, readsFor, speechRunsLate, updateSalty } from './salty.ts';
 import type { VoiceBank } from './voice.ts';
 import type { BotMinds } from './botMinds.ts';
 
@@ -264,6 +264,19 @@ const SPEECH_TAIL_MS = 1200;
         refreshPresence(room);
         cueWelcome(room, t);
         return broadcast(room);
+      }
+
+      case 'host:speech': {
+        // Only the TV plays Salty, so only it can say he is running late. The pause waits for his real end.
+        const room = roomOf(c);
+        if (!room || c.conn.kind !== 'host') return;
+        const until = speechRunsLate(room, String(msg.key ?? ''), Number(msg.endsIn), t);
+        if (until === null) return;
+        const before = deadline(room);
+        holdForSpeech(room, until + SPEECH_TAIL_MS);
+        // Nothing to send unless a clock moved (a question's timer, for one, never waits for him).
+        if (deadline(room) !== before) broadcast(room);
+        return;
       }
 
       case 'player:join': {

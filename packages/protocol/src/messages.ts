@@ -24,6 +24,11 @@ export const PLAYER_COLORS = [
 export type ClientMsg =
   | { t: 'host:create' }
   | { t: 'host:resume'; code: string; token: string }
+  /**
+   * The TV is still saying cue `key` and will be for `endsIn` more ms: its clips started late, or run longer than
+   * their files suggested. A pause that waits for Salty then waits that much longer, up to a limit the server sets.
+   */
+  | { t: 'host:speech'; key: string; endsIn: number }
   | { t: 'player:join'; code: string; name: string; band: Band; avatar: number }
   | { t: 'player:resume'; code: string; token: string }
   | { t: 'player:avatar'; avatar: number }

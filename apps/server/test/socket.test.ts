@@ -297,3 +297,74 @@ test('phones can tap Ready before the TV: when the TV is ready too, the countdow
     await srv.close();
   }
 });
+
+test('the TV says Salty is running late: the pause waits for him, a phone can’t say it, and there is a limit', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const { loadSeeds } = await import('../src/seeds.ts');
+  const { VoiceBank } = await import('../src/voice.ts');
+  const { SPEECH_LATE_MAX_MS } = await import('../src/salty.ts');
+  // Every hello is "recorded" as a 5 s wav, so the intro is held for 5 s and a beat.
+  const media = mkdtempSync(join(tmpdir(), 'sm-late-sock-'));
+  mkdirSync(join(media, 'voice'), { recursive: true });
+  writeFileSync(join(media, 'voice', 'h.wav'), Buffer.alloc(44 + 48 * 5_000));
+  const bank = new VoiceBank(fileURLToPath(new URL('../../../content/voice/lines.json', import.meta.url)), join(media, 'manifest.json'), media);
+  const hellos = bank.lines.filter((l) => l.moment === 'hello');
+  writeFileSync(join(media, 'manifest-female.json'), JSON.stringify({
+    voice: 'test', model: 'test', questions: {},
+    lines: Object.fromEntries(hellos.map((l) => [l.id, 'h.wav'])), lineText: Object.fromEntries(hellos.map((l) => [l.id, l.text])),
+  }));
+  const seedDir = new URL('../../../content/seed', import.meta.url);
+  const srv = await startServer({
+    port: 0, publicUrl: null, allowedOrigins: [], webDir: '.', voice: bank, mediaDir: media,
+    onDb: (db) => { loadSeeds(db, (seedDir.pathname.replace(/^\/([A-Za-z]:)/, '$1')), Date.now()); },
+  });
+  const port = (srv.server.address() as { port: number }).port;
+  try {
+    const host = client(port);
+    await host.open;
+    host.send({ t: 'host:create' });
+    const w = await host.next((m) => m.t === 'host:welcome');
+    if (w.t !== 'host:welcome') return assert.fail();
+    const grown = client(port);
+    await grown.open;
+    grown.send({ t: 'player:join', code: w.code, name: 'Captain Test', band: 'grownups', avatar: 0 });
+    await grown.next((m) => m.t === 'player:welcome');
+    grown.send({ t: 'admin:start', gameId: 'trivia' });
+    const intro = await host.next((m) => m.t === 'view' && m.view.role === 'host' && m.view.phase === 'game');
+    if (intro.t !== 'view' || intro.view.role !== 'host' || !intro.view.salty) return assert.fail('Salty says hello');
+    const key = intro.view.salty.key;
+    assert.equal(intro.view.salty.clips.length, 1);
+    const ends = () => (srv.store.get(w.code)!.game!.state as { stageEnds: number }).stageEnds;
+    const said = srv.store.get(w.code)!.salty;
+    const estimate = said.speechEnds;
+    const held = ends();
+    assert.equal(held - estimate, 1200, 'the intro waits for the hello and a beat');
+
+    // Not from a phone, and not for some other cue.
+    grown.send({ t: 'host:speech', key, endsIn: 9_000 });
+    grown.send({ t: 'ping' });
+    await grown.next((m) => m.t === 'pong');
+    host.send({ t: 'host:speech', key: 'trivia:9:reveal#99', endsIn: 9_000 });
+    host.send({ t: 'ping' });
+    await host.next((m) => m.t === 'pong');
+    assert.equal(ends(), held);
+
+    // The TV's clip started late: it will be talking for 9 s yet.
+    host.send({ t: 'host:speech', key, endsIn: 9_000 });
+    host.send({ t: 'ping' });
+    await host.next((m) => m.t === 'pong');
+    assert.ok(ends() >= held + 3_000 && ends() <= held + 4_500, `held ${ends() - held} ms longer`);
+    assert.equal(ends() - said.speechEnds, 1200, 'still a beat after him');
+
+    host.send({ t: 'host:speech', key, endsIn: 10 * 60_000 });
+    host.send({ t: 'ping' });
+    await host.next((m) => m.t === 'pong');
+    assert.equal(ends(), estimate + SPEECH_LATE_MAX_MS + 1200, 'no later than the limit');
+    for (const c of [host, grown]) c.close();
+  } finally {
+    await srv.close();
+  }
+});

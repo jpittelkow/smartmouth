@@ -1,7 +1,7 @@
 # Gotchas
 
 Non-obvious traps, workarounds and lessons learned. One bullet each, with the date found.
-_Last updated: 2026-11-26_
+_Last updated: 2026-12-08_
 
 ## Server / TypeScript
 - Node runs the server's `.ts` directly, and that works across npm workspaces because Node resolves the workspace symlink to
@@ -58,6 +58,9 @@ _Last updated: 2026-11-26_
 - One request at a time: the shared key's in-flight budget gives 402s for parallel calls (found by Crayon Box).
 - Lyria 3 music on OpenRouter returns audio only with `"modalities": ["text", "audio"]` and `"stream": true` (base64 mp3 in
   `choices[0].delta.audio.data`). Without them it still charges $0.04 and returns just `<instrumental>` (2026-11-27, `tools/sounds/README.md`).
+- The server's estimate of a cue's length is only the clips' own running time. How late the TV starts them is told
+  by the TV (`host:speech`, 2026-12-08): a new way of playing Salty on the TV has to keep sending it, or pauses go
+  back to cutting him off on a slow device.
 - Cloudflare keeps `/media` files for a year, response headers included. After a header change, old copies still carry
   the old headers (a cached CORP header stopped the sound audition playing, 2026-11-27): link to `?v=<stamp>` or purge.
 
@@ -69,6 +72,8 @@ _Last updated: 2026-11-26_
 - GlanceTV's screensaver stays over a newly launched app until a key wakes the device (`input keyevent KEYCODE_WAKEUP`).
 
 ## Tooling
+- Headless Chromium never blocks sound, even with `--autoplay-policy=document-user-activation-required` (2026-12-08).
+  To test the "press a key" hint, make `HTMLMediaElement.prototype.play` reject with `NotAllowedError` in an init script.
 - Playwright isn't installed in this repo yet. The 2026-11-26 browser check borrowed it from `code/kidsapp/node_modules`
   with `NODE_PATH`.
 - Writing many files with bash heredocs failed in this environment ("unexpected EOF"). Use the file tools instead.

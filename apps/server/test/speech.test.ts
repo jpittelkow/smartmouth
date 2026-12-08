@@ -113,3 +113,49 @@ test('the home screen opens with the welcome, and nothing cuts it off: a hello a
   cueWelcome(room, 500_000);
   assert.equal(room.salty.pending, null, 'players are in: no welcome');
 });
+
+test('a TV that is running behind moves the end of the cue later: only for the cue being said, and only so far', async () => {
+  const { RoomStore } = await import('../src/rooms.ts');
+  const { idleCue, cueJoin, updateSalty, speechRunsLate, SPEECH_LATE_MAX_MS } = await import('../src/salty.ts');
+  const media = mkdtempSync(join(tmpdir(), 'sm-late-'));
+  mkdirSync(join(media, 'voice'), { recursive: true });
+  writeFileSync(join(media, 'voice', 'w.wav'), Buffer.alloc(44 + 48 * 20_000));
+  const bank = new VoiceBank(LINES, join(media, 'manifest.json'), media);
+  const said = bank.lines.filter((l) => l.moment === 'welcome' || l.moment === 'join');
+  writeFileSync(join(media, 'manifest-female.json'), JSON.stringify({
+    voice: 'test', model: 'test', questions: {},
+    lines: Object.fromEntries(said.map((l) => [l.id, 'w.wav'])), lineText: Object.fromEntries(said.map((l) => [l.id, l.text])),
+  }));
+  const store = new RoomStore();
+  const room = store.create(0);
+  room.hostConnected = true;
+  room.lastActive = 0;
+  assert.equal(updateSalty(room, bank, 0), 20_000);
+  const key = room.salty.cue!.key;
+  assert.equal(room.salty.speechEnds, 20_000, 'the estimate from the file');
+
+  assert.equal(speechRunsLate(room, 'lobby#0', 30_000, 1_000), null, 'not the cue being said');
+  assert.equal(speechRunsLate(room, key, 19_100, 1_000), null, 'a tenth of a second late: the beat after him covers it');
+  assert.equal(speechRunsLate(room, key, Number.NaN, 1_000), null);
+  assert.equal(speechRunsLate(room, key, -5, 1_000), null);
+  assert.equal(room.salty.speechEnds, 20_000, 'none of those moved anything');
+
+  // The first clip took 3 s to start on the TV.
+  assert.equal(speechRunsLate(room, key, 20_000, 3_000), 23_000);
+  assert.equal(speechRunsLate(room, key, 19_000, 4_000), null, 'the same end again: nothing new');
+  // The welcome is protected to its real end: a hello for someone who joined waits for it.
+  store.join(room, { name: 'Blue Blob', band: 'grownups', avatar: 0 }, 5_000);
+  cueJoin(room);
+  assert.equal(idleCue(room, 22_000), false, 'the estimate has passed, but he is still talking');
+  assert.equal(updateSalty(room, bank, 22_000), 0);
+  assert.equal(idleCue(room, 24_600), true);
+
+  // However late the TV says it is, the cue can't run more than the limit past the estimate.
+  assert.equal(speechRunsLate(room, key, 10 * 60_000, 6_000), 20_000 + SPEECH_LATE_MAX_MS);
+
+  // A cue with nothing to hear has nothing to wait for.
+  const quiet = store.create(0);
+  updateSalty(quiet, new VoiceBank(LINES, join(media, 'none.json'), media), 0);
+  assert.ok(quiet.salty.cue, 'captions only');
+  assert.equal(speechRunsLate(quiet, quiet.salty.cue!.key, 5_000, 0), null);
+});
