@@ -35,9 +35,11 @@ of Salty's voice. All ADRs except 0021 are **Proposed** (the owner will review t
 - **Code hosting:** public GitHub `jpittelkow/smartmouth` (ADR 0021), MIT.
 
 ## Next
-- **Waiting on a deploy (2026-12-08):** `main` now has the work from branch `claude/salty-audio-lag` (Salty no
-  longer cut off on a slow TV; recordings saved as mp3). After deploying it, run `voice.mjs convert` once on the server
-  (`tools/voice/README.md`) to turn the existing wav recordings into mp3. Until then the game plays the wav files.
+- **Deployed and converted 2026-12-08:** the server runs `main` at `8d45cb8` (the work from branch
+  `claude/salty-audio-lag`: Salty no longer cut off on a slow TV; recordings saved as mp3; ffmpeg in the image), and
+  `voice.mjs convert` has been run: every manifest names only mp3 now, and Cloudflare caches the clips. Still open:
+  the owner plays on the Shield to hear whether Salty's lag is gone; the old wav files are still on the server
+  (`-e DELETE_WAV=1` on a later `convert` run removes them, `tools/voice/README.md`).
 0. **Game #2 is decided (owner, 2026-11-27): a hidden-traitor game inspired by the TV show "The Traitors"**
    (secret traitors among the players, round-table votes to banish, night "murders"). **Design drafted 2026-11-27** as a
    Claude Doc, "Smart Mouth: Traitors Mode Design" (https://claude.ai/artifact/2vHrDkftuZKsf1YBcc5QHg): working name
