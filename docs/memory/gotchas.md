@@ -61,6 +61,9 @@ _Last updated: 2026-12-08_
 - The server's estimate of a cue's length is only the clips' own running time. How late the TV starts them is told
   by the TV (`host:speech`, 2026-12-08): a new way of playing Salty on the TV has to keep sending it, or pauses go
   back to cutting him off on a slow device.
+- Cloudflare does **not** keep wav: it caches by file extension, and wav isn't on its list (measured 2026-12-08:
+  `cf-cache-status: DYNAMIC` for Gemini's wav clips, `HIT` for mp3). Every wav clip is fetched from the home server
+  on every play, at three times an mp3's size, until a cache rule covers `/media/*.wav` or the clips become mp3.
 - Cloudflare keeps `/media` files for a year, response headers included. After a header change, old copies still carry
   the old headers (a cached CORP header stopped the sound audition playing, 2026-11-27): link to `?v=<stamp>` or purge.
 
