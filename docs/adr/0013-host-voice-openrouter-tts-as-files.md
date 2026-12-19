@@ -64,6 +64,14 @@ its narrator with ElevenLabs v4 through OpenRouter's `POST /api/v1/audio/speech`
 - **Still not done: "levelled to one loudness".** Nothing levels the voice recordings. It changes how every clip
   sounds, so it waits for the owner (open question 8).
 
+**Built 2026-12-19 (still Proposed): a clip is downloaded whole before it plays**
+- The owner: Salty's voice "jittering a lot, like stuttering", on the TV, voice only. Nearly every line is its own
+  file and heard rarely, so it is usually a Cloudflare miss, fetched from the home server through the tunnel while
+  it plays. When that transfer pauses, a streaming player runs dry mid-word. Music and effects are a few files
+  Cloudflare always holds, so they don't stutter.
+- `apps/web/src/host/voice.ts` fetches each clip whole, then plays it from memory (a blob URL; the page's CSP already
+  allows `media-src blob:`). If the fetch fails, the player streams the file as before.
+
 ## Consequences
 - The voice is instant in play and costs nothing per game, but every new line costs a speech call (paid once).
 - The line bank decides how funny the game is. Writing and reviewing it is real, ongoing work.

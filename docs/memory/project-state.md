@@ -35,6 +35,9 @@ of Salty's voice. All ADRs except 0021 are **Proposed** (the owner will review t
 - **Code hosting:** public GitHub `jpittelkow/smartmouth` (ADR 0021), MIT.
 
 ## Next
+- **2026-12-19:** branch `claude/relaxed-carson-pnd11j` makes the TV download each of Salty's clips whole before it
+  plays (the owner heard his voice stutter). Not deployed or heard on the TV yet. Shared questions for everyone are
+  planned in ADR 0026 (Proposed), not built.
 - **Deployed and converted 2026-12-08:** the server runs `main` at `8d45cb8` (the work from branch
   `claude/salty-audio-lag`: Salty no longer cut off on a slow TV; recordings saved as mp3; ffmpeg in the image), and
   `voice.mjs convert` has been run: every manifest names only mp3 now, and Cloudflare caches the clips. Still open:
