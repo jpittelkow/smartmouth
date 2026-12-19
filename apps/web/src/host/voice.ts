@@ -11,8 +11,11 @@ let state: State = { talking: false, blocked: false, sound: false };
 const listeners = new Set<() => void>();
 const set = (s: Partial<State>) => { state = { ...state, ...s }; for (const l of listeners) l(); };
 
-/** A recording being loaded or played. Each has its own player, so a cue's clips all load at once (see `say`). */
-interface Clip { src: string; el: HTMLAudioElement }
+/**
+ * A recording being loaded or played. Each has its own player, so a cue's clips all load at once (see `say`).
+ * `ready` settles once the whole file is in memory (or loading it failed and the player streams it instead).
+ */
+interface Clip { src: string; el: HTMLAudioElement; ready: Promise<void>; blobUrl: string | null }
 const canPlay = typeof Audio !== 'undefined';
 /** Every clip that holds a player; dropped when it has been said or a new cue replaces it. */
 const live = new Set<Clip>();
@@ -46,12 +49,28 @@ function tell() {
   report(cueKey, Math.round(ms));
 }
 
-/** Starts loading a clip now, so it plays the moment its turn comes. */
+/**
+ * Starts loading a clip now, so it plays the moment its turn comes.
+ *
+ * The whole file is downloaded before it plays, not streamed (owner, 2026-12-19: "the audio is jittering a lot,
+ * like stuttering", Salty's voice only). Music and effects are a few files Cloudflare always holds; nearly every
+ * line of Salty's is its own file, heard rarely, so it usually comes from the home server through the tunnel. A
+ * player streaming that runs dry mid-word whenever the transfer pauses, and stops and starts. A clip is about
+ * 100 KB, so waiting for all of it costs a fraction of a second, which the TV's report to the server covers (`tell`).
+ * If the download fails, the player streams the file as before.
+ */
 function load(src: string): Clip {
   const el = new Audio();
   el.preload = 'auto';
-  el.src = src;
-  const clip: Clip = { src, el };
+  const clip: Clip = { src, el, ready: Promise.resolve(), blobUrl: null };
+  clip.ready = fetch(src)
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+    .then((b) => {
+      if (!live.has(clip)) return; // replaced before it arrived
+      clip.blobUrl = URL.createObjectURL(b);
+      el.src = clip.blobUrl;
+    })
+    .catch(() => { if (live.has(clip)) el.src = src; });
   live.add(clip);
   // A clip that can't be played is skipped. (`play()` fails too then; whichever comes first moves on, once.)
   const done = () => { if (current === clip) next(gen); };
@@ -71,6 +90,8 @@ function drop(clip: Clip) {
   clip.el.pause();
   clip.el.removeAttribute('src');
   clip.el.load();
+  if (clip.blobUrl) URL.revokeObjectURL(clip.blobUrl);
+  clip.blobUrl = null;
 }
 
 function next(myGen: number) {
@@ -79,6 +100,10 @@ function next(myGen: number) {
   const clip = queue.shift();
   if (!clip) { set({ talking: false }); return; }
   current = clip;
+  void clip.ready.then(() => { if (current === clip && myGen === gen) start(clip, myGen); });
+}
+
+function start(clip: Clip, myGen: number) {
   clip.el.play().then(() => {
     if (current === clip) set({ talking: true, blocked: false, sound: clip.src.includes('/media/sounds/') });
   }).catch((e: unknown) => {
