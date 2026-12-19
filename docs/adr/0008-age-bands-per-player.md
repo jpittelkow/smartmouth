@@ -32,3 +32,7 @@ than needed, and more personal data.
 
 ## Where it lives
 `packages/protocol/src/bands.ts`, `packages/games/trivia/src/server.ts`, the join screen in `apps/web/src/play/`.
+
+## Revision proposed 2026-12-19
+ADR 0026 (Proposed) replaces the "Everyone answers" round. Every answering player gets the same question, chosen to
+fit the room's ages and leaning young. The bands, turn rounds, handicaps and spice cap above stay.

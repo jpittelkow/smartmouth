@@ -1,7 +1,7 @@
 # Gotchas
 
 Non-obvious traps, workarounds and lessons learned. One bullet each, with the date found.
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-19_
 
 ## Server / TypeScript
 - Node runs the server's `.ts` directly, and that works across npm workspaces because Node resolves the workspace symlink to
@@ -67,6 +67,9 @@ _Last updated: 2026-12-08_
   kind of file for the game should have an extension on Cloudflare's list too.
 - The recording tool needs ffmpeg (in the image since 2026-12-08) for any voice that answers in wav. mp3s must stay
   128 kbit/s with no tags: the server measures a clip's length as 16 bytes a ms.
+- Salty's lines are usually Cloudflare **misses** even as mp3: about 2,000 clips, each heard rarely, so most plays come
+  through the tunnel from the home server. The TV downloads a clip whole before playing it (2026-12-19). Streaming
+  stuttered when the transfer paused. Keep it that way for any new player of his voice.
 - Cloudflare keeps `/media` files for a year, response headers included. After a header change, old copies still carry
   the old headers (a cached CORP header stopped the sound audition playing, 2026-11-27): link to `?v=<stamp>` or purge.
 
@@ -80,6 +83,8 @@ _Last updated: 2026-12-08_
 ## Tooling
 - Headless Chromium never blocks sound, even with `--autoplay-policy=document-user-activation-required` (2026-12-08).
   To test the "press a key" hint, make `HTMLMediaElement.prototype.play` reject with `NotAllowedError` in an init script.
+- `new Audio()` players aren't in the page, so their media events never reach `document` listeners. A browser test
+  hooks `HTMLMediaElement.prototype.play` to listen (2026-12-19).
 - Playwright isn't installed in this repo yet. The 2026-11-26 browser check borrowed it from `code/kidsapp/node_modules`
   with `NODE_PATH`.
 - Writing many files with bash heredocs failed in this environment ("unexpected EOF"). Use the file tools instead.

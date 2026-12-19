@@ -35,3 +35,4 @@ the same commit.
 | [0023](0023-hidden-information.md) | Hidden information: secrets on one phone, every phone looks the same | Proposed |
 | [0024](0024-drama-sequences.md) | Drama sequences: timed reveals, paired sound and picture, Full or Quick | Proposed |
 | [0025](0025-briefings-explain-before-you-play.md) | Briefings: Salty explains each new thing on a rules card first | Proposed |
+| [0026](0026-everyone-answers-the-same-question.md) | Everyone answers the same question; the room's ages choose it | Proposed |
